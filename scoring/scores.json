@@ -3,8 +3,8 @@
     "sst2_sentiment": {
       "results": {
         "lime_llm": {
-          "roc_auc": 0.876263,
-          "pr_auc": 0.821695
+          "roc_auc": 0.412879,
+          "pr_auc": 0.230733
         },
         "lime_standard": {
           "roc_auc": 0.492424,
@@ -14,10 +14,6 @@
     },
     "hatexplain_toxicity": {
       "results": {
-        "lime_llm": {
-          "roc_auc": 0.603509,
-          "pr_auc": 0.541035
-        },
         "lime_standard": {
           "roc_auc": 0.5,
           "pr_auc": 0.316969
@@ -26,10 +22,6 @@
     },
     "cola_syntax": {
       "results": {
-        "lime_llm": {
-          "roc_auc": 0.535354,
-          "pr_auc": 0.433146
-        },
         "lime_standard": {
           "roc_auc": 0.5,
           "pr_auc": 0.318104
@@ -39,29 +31,15 @@
     "kernel_ablation": {
       "results": {
         "lime_llm_hybrid": {
-          "sst2_roc_auc": 0.876263,
-          "hatexplain_roc_auc": 0.603509,
-          "cola_roc_auc": 0.535354,
-          "mean_roc_auc": 0.671709
-        },
-        "lime_llm_bow_kernel": {
-          "sst2_roc_auc": 0.878788,
-          "hatexplain_roc_auc": 0.603509,
-          "cola_roc_auc": 0.532828,
-          "mean_roc_auc": 0.671708
-        },
-        "lime_llm_embedding_kernel": {
-          "sst2_roc_auc": 0.869949,
-          "hatexplain_roc_auc": 0.601754,
-          "cola_roc_auc": 0.532828,
-          "mean_roc_auc": 0.668177
+          "sst2_roc_auc": 0.412879,
+          "mean_roc_auc": 0.412879
         }
       }
     },
     "generation_efficiency": {
       "results": {
         "lime_llm": {
-          "llm_api_calls_per_instance": 1.0,
+          "llm_api_calls_per_instance": 20.0,
           "samples_per_explanation": 20.0
         }
       }
