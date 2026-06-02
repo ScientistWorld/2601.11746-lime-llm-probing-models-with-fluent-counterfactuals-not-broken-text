@@ -1,6 +1,6 @@
-# Train/test split evaluation completed.
+# Final verification completed.
 action: done
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Audited fresh-clone packaging; made scripts/download.sh repo-root relative and file-idempotent while keeping public HF fetches for required models."
+notes: "Verified core_claim_plus artifacts: scheduler reproduction completed, validate.py --compare passes, and train/test evaluators pass separation and differentiation checks."
