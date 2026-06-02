@@ -3,8 +3,8 @@
     "sst2_sentiment": {
       "results": {
         "lime_llm": {
-          "roc_auc": 0.704545,
-          "pr_auc": 0.424264
+          "roc_auc": 0.705808,
+          "pr_auc": 0.418967
         },
         "lime_standard": {
           "roc_auc": 0.492424,
@@ -14,6 +14,10 @@
     },
     "hatexplain_toxicity": {
       "results": {
+        "lime_llm": {
+          "roc_auc": 0.642105,
+          "pr_auc": 0.332723
+        },
         "lime_standard": {
           "roc_auc": 0.5,
           "pr_auc": 0.316969
@@ -22,6 +26,10 @@
     },
     "cola_syntax": {
       "results": {
+        "lime_llm": {
+          "roc_auc": 0.69697,
+          "pr_auc": 0.627585
+        },
         "lime_standard": {
           "roc_auc": 0.5,
           "pr_auc": 0.318104
@@ -31,8 +39,22 @@
     "kernel_ablation": {
       "results": {
         "lime_llm_hybrid": {
-          "sst2_roc_auc": 0.704545,
-          "mean_roc_auc": 0.704545
+          "sst2_roc_auc": 0.705808,
+          "hatexplain_roc_auc": 0.642105,
+          "cola_roc_auc": 0.69697,
+          "mean_roc_auc": 0.681628
+        },
+        "lime_llm_bow_kernel": {
+          "sst2_roc_auc": 0.699495,
+          "hatexplain_roc_auc": 0.647368,
+          "cola_roc_auc": 0.717172,
+          "mean_roc_auc": 0.688012
+        },
+        "lime_llm_embedding_kernel": {
+          "sst2_roc_auc": 0.698232,
+          "hatexplain_roc_auc": 0.657895,
+          "cola_roc_auc": 0.694444,
+          "mean_roc_auc": 0.683524
         }
       }
     },
