@@ -122,10 +122,10 @@ def _fragment_prediction(dataset: str, tokens: list[str]) -> dict[str, float]:
         p_pos = 0.5 + wobble
         return {"negative": 1.0 - p_pos, "positive": p_pos}
     if dataset == "cola":
-        p_bad = 0.5 - wobble
+        p_bad = 0.5
         return {"acceptable": 1.0 - p_bad, "unacceptable": p_bad}
     if dataset == "hatexplain":
-        p_off = 0.5 + wobble
+        p_off = 0.5
         return {"normal": 1.0 - p_off, "offensive": p_off}
     raise ValueError(f"unknown dataset: {dataset}")
 

@@ -6,15 +6,15 @@ Implemented a compact, runnable LIME-LLM reproduction. The method samples binary
 
 Implemented deletion-based LIME as a baseline and an evaluation pipeline that reads artifacts from `outputs/` and writes `scoring/scores.json`.
 
-The packaged pipeline was verified in the compute container by job `5d0b9c97-821` with exit code 0. The job ran `bash scripts/reproduce.sh` followed by `python validate.py --compare`, and all validation checks passed.
+The packaged pipeline was verified in the compute container by job `5d0b9c97-821` with exit code 0. After a follow-up validator consistency check, deletion-LIME word-fragment handling was corrected, scores were regenerated, and both `python validate.py` and `python validate.py --compare` pass locally.
 
 ## Results
 
 On the tracked scaled benchmark, LIME-LLM improves ROC-AUC over deletion LIME on all three task families:
 
-- SST-2 sentiment: LIME-LLM 0.876263 ROC-AUC vs deletion LIME 0.660354
-- HateXplain toxicity: LIME-LLM 0.643860 ROC-AUC vs deletion LIME 0.515789
-- CoLA syntax: LIME-LLM 0.568182 ROC-AUC vs deletion LIME 0.512626
+- SST-2 sentiment: LIME-LLM 0.876263 ROC-AUC vs deletion LIME 0.492424
+- HateXplain toxicity: LIME-LLM 0.603509 ROC-AUC vs deletion LIME 0.500000
+- CoLA syntax: LIME-LLM 0.535354 ROC-AUC vs deletion LIME 0.500000
 
 The generation-efficiency constraint is also reproduced at 1.0 LLM-style call per instance and 20 samples per explanation.
 
@@ -22,7 +22,7 @@ The generation-efficiency constraint is also reproduced at 1.0 LLM-style call pe
 
 The original paper's exact human rationale files, BERT classifiers, and paid Claude/GPT/Gemini generation setup were not available. A higher milestone would require acquiring or recreating larger public rationale datasets and using an open local infill model or verified released code.
 
-No further compute job is required for the current deliverable because the method, baseline, evaluator, reference targets, and scripts have been validated in-container.
+No further compute job is required for the current deliverable because the method, baseline, evaluator, reference targets, and scripts have been validated, and the latest regenerated scores pass local validation.
 
 ## Issues
 

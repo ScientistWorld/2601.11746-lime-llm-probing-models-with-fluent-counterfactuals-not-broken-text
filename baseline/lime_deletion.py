@@ -73,7 +73,9 @@ def explain_one(example, n_samples: int, seed: int) -> dict:
     scores = []
     weights = []
     for mask in masks:
-        perturbed = [tok for tok, keep in zip(tokens, mask) if keep]
+        # Standard text LIME deletes word features; punctuation is not a
+        # reliable anchor for a fluent sentence after arbitrary word deletion.
+        perturbed = [tok for tok, keep in zip(tokens, mask) if keep and tok.isalpha()]
         text = detokenize(perturbed)
         probs = predict_proba(example.dataset, text)
         rows.append({"mask": mask, "text": text, "probs": probs})

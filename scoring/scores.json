@@ -7,32 +7,32 @@
           "pr_auc": 0.821695
         },
         "lime_standard": {
-          "roc_auc": 0.660354,
-          "pr_auc": 0.36671
+          "roc_auc": 0.492424,
+          "pr_auc": 0.273551
         }
       }
     },
     "hatexplain_toxicity": {
       "results": {
         "lime_llm": {
-          "roc_auc": 0.64386,
-          "pr_auc": 0.542124
+          "roc_auc": 0.603509,
+          "pr_auc": 0.541035
         },
         "lime_standard": {
-          "roc_auc": 0.515789,
-          "pr_auc": 0.306169
+          "roc_auc": 0.5,
+          "pr_auc": 0.316969
         }
       }
     },
     "cola_syntax": {
       "results": {
         "lime_llm": {
-          "roc_auc": 0.568182,
-          "pr_auc": 0.438696
+          "roc_auc": 0.535354,
+          "pr_auc": 0.433146
         },
         "lime_standard": {
-          "roc_auc": 0.512626,
-          "pr_auc": 0.41228
+          "roc_auc": 0.5,
+          "pr_auc": 0.318104
         }
       }
     },

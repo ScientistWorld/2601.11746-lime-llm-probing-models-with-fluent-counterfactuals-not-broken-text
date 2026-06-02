@@ -31,4 +31,4 @@ action: done
 gpus: 0
 test: true
 milestone: core_claim
-notes: "Reproduced the core claim on a compact benchmark and verified the full packaged pipeline in compute job 5d0b9c97-821."
+notes: "Fixed validation consistency error, regenerated scores, and verified python validate.py plus python validate.py --compare pass locally at core_claim."
