@@ -27,8 +27,8 @@
 #   milestone: core_claim
 #   notes: "Reproduced the core claim. Environment packaged."
 
-action: submit
+action: done
 gpus: 0
 test: true
 milestone: core_claim
-notes: "CPU test job to rerun scripts/reproduce.sh and python validate.py --compare inside the packaged container."
+notes: "Reproduced the core claim on a compact benchmark and verified the full packaged pipeline in compute job 5d0b9c97-821."

@@ -18,4 +18,4 @@
 - Added generation-efficiency scoring to track the paper's compact generation budget constraint.
 
 ## Stop Justification
-- Not stopped; submitting a compute-node validation job for the packaged pipeline.
+- Completed at milestone `core_claim`. The compute-container validation job `5d0b9c97-821` exited 0, reproduced the stored scores, and passed `python validate.py --compare`.

@@ -6,6 +6,8 @@ Implemented a compact, runnable LIME-LLM reproduction. The method samples binary
 
 Implemented deletion-based LIME as a baseline and an evaluation pipeline that reads artifacts from `outputs/` and writes `scoring/scores.json`.
 
+The packaged pipeline was verified in the compute container by job `5d0b9c97-821` with exit code 0. The job ran `bash scripts/reproduce.sh` followed by `python validate.py --compare`, and all validation checks passed.
+
 ## Results
 
 On the tracked scaled benchmark, LIME-LLM improves ROC-AUC over deletion LIME on all three task families:
@@ -19,6 +21,8 @@ The generation-efficiency constraint is also reproduced at 1.0 LLM-style call pe
 ## Remaining
 
 The original paper's exact human rationale files, BERT classifiers, and paid Claude/GPT/Gemini generation setup were not available. A higher milestone would require acquiring or recreating larger public rationale datasets and using an open local infill model or verified released code.
+
+No further compute job is required for the current deliverable because the method, baseline, evaluator, reference targets, and scripts have been validated in-container.
 
 ## Issues
 
