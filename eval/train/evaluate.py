@@ -105,6 +105,25 @@ def pr_auc(labels: list[int], scores: list[float]) -> float:
     return area
 
 
+def topk_rationale_recall(labels: list[int], scores: list[float]) -> float:
+    positive_count = sum(labels)
+    if positive_count == 0:
+        return 0.0
+    order = sorted(range(len(scores)), key=lambda i: scores[i], reverse=True)
+    selected = set(order[:positive_count])
+    recovered = sum(labels[i] for i in selected)
+    return recovered / positive_count
+
+
+def distractor_mass(labels: list[int], scores: list[float]) -> float:
+    positive_scores = [max(float(score), 0.0) for score in scores]
+    total_mass = sum(positive_scores)
+    if total_mass <= 0.0:
+        return 1.0
+    non_rationale_mass = sum(score for label, score in zip(labels, positive_scores) if label == 0)
+    return non_rationale_mass / total_mass
+
+
 def canonical_method_name(path: Path, payload: dict) -> str:
     method = str(payload.get("method") or path.parent.name)
     if method == "lime_deletion" or path.parent.name == "lime_deletion":
@@ -162,6 +181,8 @@ def evaluate_file(path: Path) -> tuple[dict[str, dict[str, float]], dict[str, fl
         dataset: {
             "roc_auc": round(roc_auc(values["labels"], values["scores"]), 6),
             "pr_auc": round(pr_auc(values["labels"], values["scores"]), 6),
+            "topk_rationale_recall": round(topk_rationale_recall(values["labels"], values["scores"]), 6),
+            "distractor_attribution_mass": round(distractor_mass(values["labels"], values["scores"]), 6),
         }
         for dataset, values in grouped.items()
     }
@@ -191,6 +212,13 @@ def kernel_ablation_result(metrics_by_dataset: dict[str, dict[str, float]]) -> d
     }
     if result:
         result["mean_roc_auc"] = round(sum(result.values()) / len(result), 6)
+    recall_values = [
+        metrics_by_dataset[dataset]["topk_rationale_recall"]
+        for dataset in datasets
+        if dataset in metrics_by_dataset
+    ]
+    if recall_values:
+        result["mean_topk_rationale_recall"] = round(sum(recall_values) / len(recall_values), 6)
     return result
 
 
@@ -207,7 +235,7 @@ def expected_methods_by_experiment(path: Path | None) -> dict[str, set[str]] | N
 def filter_expected(scores: dict, expected: dict[str, set[str]] | None, artifacts: dict[str, Path]) -> dict:
     if expected is None:
         return scores
-    filtered = {"experiments": {}}
+    filtered = {"slice": SPLIT, "experiments": {}}
     available = set(artifacts)
     for experiment, method_names in expected.items():
         missing = sorted(method_names - available)
@@ -224,7 +252,7 @@ def filter_expected(scores: dict, expected: dict[str, set[str]] | None, artifact
 
 def build_scores(artifacts: dict[str, Path]) -> dict:
     evaluated = {name: evaluate_file(path) for name, path in artifacts.items() if path.exists()}
-    scores = {"experiments": {}}
+    scores = {"slice": SPLIT, "experiments": {}}
 
     for dataset, experiment in EXPERIMENT_NAMES.items():
         results = {

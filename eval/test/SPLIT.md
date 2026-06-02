@@ -11,3 +11,7 @@ but only on these fixed IDs:
 `scoring/scores_test.json`. By default it reads `scoring/scores_train.json` and
 requires the same experiment/method result keys, so final testing covers every
 method entry that appeared in the visible train scores.
+
+The held-out slice uses the same artifact interface and metric family as the
+visible slice, including ROC-AUC, PR-AUC, top-k rationale recall, distractor
+attribution mass, kernel ablation metrics, and generation budget metrics.

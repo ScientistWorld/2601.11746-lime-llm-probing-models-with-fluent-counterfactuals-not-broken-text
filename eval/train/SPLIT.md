@@ -8,5 +8,6 @@ but only on these fixed IDs:
 - HateXplain: `hatex_01`, `hatex_03`, `hatex_05`
 
 The matching held-out slice uses the remaining three examples per dataset.
-Both slices compute ROC-AUC, PR-AUC, kernel ablation ROC-AUCs, and generation
-budget metrics from pre-generated output JSON files.
+Both slices compute ROC-AUC, PR-AUC, top-k rationale recall, distractor
+attribution mass, kernel ablation metrics, and generation budget metrics from
+pre-generated output JSON files.
