@@ -18,16 +18,28 @@
 
 set -euo pipefail
 
-cd /home/user
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$REPO_ROOT"
 
 mkdir -p data/downloads
 
-if [ ! -e data/downloads/Qwen2.5-1.5B-Instruct ]; then
-  huggingface-cli download Qwen/Qwen2.5-1.5B-Instruct \
-    --local-dir data/downloads/Qwen2.5-1.5B-Instruct
+QWEN_DIR="data/downloads/Qwen2.5-1.5B-Instruct"
+MINILM_DIR="data/downloads/all-MiniLM-L6-v2"
+
+if [ -L "$QWEN_DIR" ] && [ ! -e "$QWEN_DIR" ]; then
+  rm "$QWEN_DIR"
 fi
 
-if [ ! -e data/downloads/all-MiniLM-L6-v2 ]; then
+if [ ! -f "$QWEN_DIR/config.json" ]; then
+  huggingface-cli download Qwen/Qwen2.5-1.5B-Instruct \
+    --local-dir "$QWEN_DIR"
+fi
+
+if [ -L "$MINILM_DIR" ] && [ ! -e "$MINILM_DIR" ]; then
+  rm "$MINILM_DIR"
+fi
+
+if [ ! -f "$MINILM_DIR/config.json" ]; then
   huggingface-cli download sentence-transformers/all-MiniLM-L6-v2 \
-    --local-dir data/downloads/all-MiniLM-L6-v2
+    --local-dir "$MINILM_DIR"
 fi
