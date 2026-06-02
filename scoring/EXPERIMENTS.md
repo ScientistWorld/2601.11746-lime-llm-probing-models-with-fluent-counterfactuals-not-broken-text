@@ -18,4 +18,4 @@ Tests whether the explanation system operates within a compact generation/query 
 
 ## kernel_ablation
 
-Tests whether changing only the locality weighting signal affects rationale alignment. This experiment helps future agents see whether gains come from better local evidence and weighting rather than from changing the task, labels, or classifier.
+Tests whether changing only how nearby explanation examples are weighted affects rationale alignment. This experiment helps future agents see whether gains come from better local evidence scoring rather than from changing the task, labels, or classifier.

@@ -18,7 +18,7 @@ For the main proposed-method comparison, keep the paper-scale budget of 20 neigh
 
 ## Kernel Ablation
 
-For `kernel_ablation`, change only the proximity weighting function. Keep the same examples, black-box predictor, mask generation seed, infill strategy, sample count, and surrogate fitting code so the comparison isolates the locality kernel.
+For `kernel_ablation`, change only the locality-weighting component being compared. Keep the same examples, black-box predictor, random seed, artifact-generation budget, and attribution-output schema so the comparison isolates locality scoring.
 
 ## Compliance Checklist
 

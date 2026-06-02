@@ -38,4 +38,4 @@ Tests whether the reproduced method can rerun the paper's locality-weighting abl
 
 - **Metric**: `mean_roc_auc` across SST-2, HateXplain, and CoLA (higher is better)
 - **Dataset metrics**: `sst2_roc_auc`, `hatexplain_roc_auc`, `cola_roc_auc` (higher is better)
-- **How to run**: run `bash scripts/reproduce.sh`, which writes hybrid, BoW-only, and semantic-only explanation artifacts and then calls `bash scripts/evaluate.sh`
+- **How to run**: run `bash scripts/reproduce.sh`, which writes the locality-variant explanation artifacts and then calls `bash scripts/evaluate.sh`

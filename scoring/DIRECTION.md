@@ -6,11 +6,11 @@ This benchmark is about black-box local explanation for text classifiers. The ce
 
 ## Core Contribution
 
-The paper's contribution is improving the neighborhood construction used by perturbation-based text explainers so that the local surrogate is fit on fluent, controlled text rather than broken fragments. Scientist agents should work on this same problem: better black-box text explanation through improved local neighborhoods, weighting, and surrogate attribution.
+The paper's contribution is improving the local evidence used by perturbation-based text explainers so explanations are fit from plausible text variants rather than broken fragments. Scientist agents should work on this same problem: better black-box text explanation through improved local examples, weighting, and token attribution.
 
 ## Approach Scope
 
-Improvements may change mask sampling, infill control, boundary targeting, locality weighting, or surrogate fitting, as long as the method remains a black-box local explainer that outputs token-level attribution scores for the fixed input instance.
+Improvements may change how local text variants are selected, generated, weighted, or converted into token scores, as long as the method remains a black-box local explainer that outputs token-level attribution scores for the fixed input instance.
 
 ## Out Of Bounds
 

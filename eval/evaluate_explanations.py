@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from collections import defaultdict
 from pathlib import Path
 
@@ -88,17 +89,75 @@ def kernel_ablation_result(metrics_by_dataset: dict[str, dict[str, float]]) -> d
     return result
 
 
+def canonical_method_name(path: Path, payload: dict) -> str:
+    method = str(payload.get("method") or path.parent.name)
+    if method == "lime_deletion" or path.parent.name == "lime_deletion":
+        return "lime_standard"
+    return method
+
+
+def candidate_primary_artifacts(args: argparse.Namespace) -> dict[str, Path]:
+    artifacts: dict[str, Path] = {}
+    explicit = {
+        "lime_llm": Path(args.lime_llm),
+        "lime_standard": Path(args.lime),
+    }
+    for name, path in explicit.items():
+        if path.exists():
+            try:
+                payload = json.loads(path.read_text())
+            except json.JSONDecodeError:
+                continue
+            artifacts[canonical_method_name(path, payload)] = path
+
+    excluded = {
+        Path(args.lime_llm_bow),
+        Path(args.lime_llm_semantic),
+    }
+    for path in sorted(Path("outputs").glob("*/explanations.json")):
+        if path in excluded:
+            continue
+        try:
+            payload = json.loads(path.read_text())
+        except json.JSONDecodeError:
+            continue
+        artifacts.setdefault(canonical_method_name(path, payload), path)
+    return artifacts
+
+
+def generation_efficiency(path: Path) -> dict[str, float] | None:
+    payload = json.loads(path.read_text())
+    explanations = payload.get("explanations", [])
+    if not explanations:
+        return None
+    has_generation_metadata = payload.get("llm_generation_calls_per_instance") is not None or any(
+        "generation_calls" in explanation for explanation in explanations
+    )
+    if not has_generation_metadata:
+        return None
+    avg_samples = sum(len(explanation.get("neighborhood", [])) for explanation in explanations) / len(explanations)
+    avg_calls = payload.get("llm_generation_calls_per_instance")
+    if avg_calls is None:
+        avg_calls = sum(float(explanation.get("generation_calls", 0.0)) for explanation in explanations) / len(
+            explanations
+        )
+    return {
+        "llm_api_calls_per_instance": round(float(avg_calls), 6),
+        "samples_per_explanation": round(avg_samples, 6),
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--lime-llm", default="outputs/lime_llm/explanations.json")
-    parser.add_argument("--lime-llm-bow", default="outputs/lime_llm_bow/explanations.json")
-    parser.add_argument("--lime-llm-semantic", default="outputs/lime_llm_semantic/explanations.json")
-    parser.add_argument("--lime", default="outputs/lime_deletion/explanations.json")
+    parser.add_argument("--lime-llm", default=os.environ.get("LIME_LLM_OUTPUT", "outputs/lime_llm/explanations.json"))
+    parser.add_argument("--lime-llm-bow", default=os.environ.get("LIME_LLM_BOW_OUTPUT", "outputs/lime_llm_bow/explanations.json"))
+    parser.add_argument("--lime-llm-semantic", default=os.environ.get("LIME_LLM_SEMANTIC_OUTPUT", "outputs/lime_llm_semantic/explanations.json"))
+    parser.add_argument("--lime", default=os.environ.get("LIME_OUTPUT", "outputs/lime_deletion/explanations.json"))
     parser.add_argument("--output", default="scoring/scores.json")
     args = parser.parse_args()
 
-    files = {"lime_llm": Path(args.lime_llm), "lime_standard": Path(args.lime)}
-    by_method = {name: evaluate_file(path) for name, path in files.items() if path.exists()}
+    primary_files = candidate_primary_artifacts(args)
+    by_method = {name: evaluate_file(path) for name, path in primary_files.items()}
     kernel_files = {
         "lime_llm_hybrid": Path(args.lime_llm),
         "lime_llm_bow_kernel": Path(args.lime_llm_bow),
@@ -121,20 +180,14 @@ def main() -> None:
                 for name, metrics_by_dataset in kernel_methods.items()
             }
         }
-    if "lime_llm" in by_method:
-        payload = json.loads(Path(args.lime_llm).read_text())
-        explanations = payload["explanations"]
-        avg_samples = sum(len(ex["neighborhood"]) for ex in explanations) / len(explanations)
-        avg_calls = payload.get("llm_generation_calls_per_instance")
-        if avg_calls is None:
-            avg_calls = sum(float(ex.get("generation_calls", 0.0)) for ex in explanations) / len(explanations)
+    generation_results = {
+        name: result
+        for name, path in primary_files.items()
+        if (result := generation_efficiency(path)) is not None
+    }
+    if generation_results:
         scores["experiments"]["generation_efficiency"] = {
-            "results": {
-                "lime_llm": {
-                    "llm_api_calls_per_instance": round(float(avg_calls), 6),
-                    "samples_per_explanation": round(avg_samples, 6),
-                }
-            }
+            "results": generation_results
         }
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
