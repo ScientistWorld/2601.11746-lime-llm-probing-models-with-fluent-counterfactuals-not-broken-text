@@ -13,5 +13,9 @@ requires the same experiment/method result keys, so final testing covers every
 method entry that appeared in the visible train scores.
 
 The held-out slice uses the same artifact interface and metric family as the
-visible slice, including ROC-AUC, PR-AUC, top-k rationale recall, distractor
-attribution mass, kernel ablation metrics, and generation budget metrics.
+visible slice, including ROC-AUC, PR-AUC, top-k rationale recall, rationale
+nDCG, distractor attribution mass, and kernel ablation metrics.
+
+Generation efficiency is a global method-budget constraint, not a data-slice
+quantity, so it remains in `scoring/scores.json` and is not emitted into
+`scores_test.json`.

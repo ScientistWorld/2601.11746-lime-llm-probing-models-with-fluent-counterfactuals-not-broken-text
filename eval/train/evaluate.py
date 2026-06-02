@@ -33,6 +33,7 @@ EXPERIMENT_NAMES = {
     "hatexplain": "hatexplain_toxicity",
     "cola": "cola_syntax",
 }
+UNSPLIT_EXPERIMENTS = {"generation_efficiency"}
 KERNEL_ALIASES = {
     "lime_llm_hybrid": "outputs/lime_llm/explanations.json",
     "lime_llm_bow_kernel": "outputs/lime_llm_bow/explanations.json",
@@ -260,6 +261,8 @@ def filter_expected(scores: dict, expected: dict[str, set[str]] | None, artifact
     filtered = {"slice": SPLIT, "experiments": {}}
     available = set(artifacts)
     for experiment, method_names in expected.items():
+        if experiment in UNSPLIT_EXPERIMENTS:
+            continue
         missing = sorted(method_names - available)
         if missing:
             raise ValueError(f"{experiment} is missing artifacts for methods: {', '.join(missing)}")
@@ -294,11 +297,6 @@ def build_scores(artifacts: dict[str, Path]) -> dict:
             kernel_results[method_name] = kernel_ablation_result(metrics_by_dataset)
     if kernel_results:
         scores["experiments"]["kernel_ablation"] = {"results": kernel_results}
-
-    if "lime_llm" in evaluated:
-        scores["experiments"]["generation_efficiency"] = {
-            "results": {"lime_llm": evaluated["lime_llm"][1]}
-        }
     return scores
 
 

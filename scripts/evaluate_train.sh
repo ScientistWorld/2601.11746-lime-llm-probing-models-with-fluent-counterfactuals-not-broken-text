@@ -11,4 +11,5 @@ cd /home/user
 mkdir -p scoring
 
 python -m eval.train.evaluate \
+  --expected-from scoring/scores.json \
   --output scoring/scores_train.json
