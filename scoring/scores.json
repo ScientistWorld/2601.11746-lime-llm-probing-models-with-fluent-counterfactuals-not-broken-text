@@ -32,7 +32,7 @@
           "pr_auc": 0.316969,
           "topk_rationale_recall": 0.4,
           "rationale_ndcg": 0.669318,
-          "distractor_attribution_mass": 0.0
+          "distractor_attribution_mass": 1.0
         }
       }
     },
@@ -50,7 +50,7 @@
           "pr_auc": 0.318104,
           "topk_rationale_recall": 0.333333,
           "rationale_ndcg": 0.669261,
-          "distractor_attribution_mass": 0.0
+          "distractor_attribution_mass": 1.0
         }
       }
     },

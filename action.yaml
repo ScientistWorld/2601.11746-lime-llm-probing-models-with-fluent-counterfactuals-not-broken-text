@@ -1,5 +1,5 @@
-action: submit
-gpus: 1
+action: done
+gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Rerun full LIME-LLM reproduction from scripts/run.sh after hardening evaluator metrics and preventing stale-output-only scoring."
+notes: "Final verification passed after fixing the empty-explanation distractor-mass incentive and cleaning generated artifacts."

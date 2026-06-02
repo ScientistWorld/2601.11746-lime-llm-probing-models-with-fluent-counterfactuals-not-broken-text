@@ -85,7 +85,7 @@ def rationale_ndcg(labels: list[int], scores: list[float]) -> float:
 def distractor_attribution_mass(labels: list[int], scores: list[float]) -> float:
     total = sum(abs(score) for score in scores)
     if total == 0:
-        return 0.0
+        return 1.0
     return sum(abs(score) for label, score in zip(labels, scores) if not label) / total
 
 

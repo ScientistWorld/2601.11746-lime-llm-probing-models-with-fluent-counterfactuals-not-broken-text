@@ -9,7 +9,7 @@
         "pr_auc": {"higher_is_better": true, "coefficient": 0.4, "description": "Rewards high precision when the method concentrates sentiment evidence near the top of the ranking."},
         "topk_rationale_recall": {"higher_is_better": true, "coefficient": 0.5, "description": "Checks whether the top-k attributed tokens recover the actual rationale tokens, where k is the rationale count."},
         "rationale_ndcg": {"higher_is_better": true, "coefficient": 0.35, "description": "Rewards ranking human-rationale tokens early throughout the attribution list, reducing ties when exact top-k recovery is coarse."},
-        "distractor_attribution_mass": {"higher_is_better": false, "coefficient": -0.3, "description": "Penalizes positive attribution mass assigned to sentiment tokens outside the human rationale."}
+        "distractor_attribution_mass": {"higher_is_better": false, "coefficient": -0.3, "description": "Penalizes attribution mass assigned outside the human rationale, with empty explanations treated as worst-case."}
       },
       "results": {
         "lime_standard": {"type": "baseline", "roc_auc": 0.510, "pr_auc": 0.366},
@@ -28,7 +28,7 @@
         "pr_auc": {"higher_is_better": true, "coefficient": 0.4, "description": "Rewards precise concentration on moderation-relevant evidence near the top of the attribution ranking."},
         "topk_rationale_recall": {"higher_is_better": true, "coefficient": 0.5, "description": "Checks whether the top-k attributed tokens recover the actual rationale tokens, where k is the rationale count."},
         "rationale_ndcg": {"higher_is_better": true, "coefficient": 0.35, "description": "Rewards ranking human-rationale tokens early throughout the attribution list, reducing ties when exact top-k recovery is coarse."},
-        "distractor_attribution_mass": {"higher_is_better": false, "coefficient": -0.3, "description": "Penalizes positive attribution mass assigned to non-rationale toxicity distractors."}
+        "distractor_attribution_mass": {"higher_is_better": false, "coefficient": -0.3, "description": "Penalizes attribution mass assigned outside the human rationale, with empty explanations treated as worst-case."}
       },
       "results": {
         "lime_standard": {"type": "baseline", "roc_auc": 0.336, "pr_auc": 0.234},
@@ -47,7 +47,7 @@
         "pr_auc": {"higher_is_better": true, "coefficient": 0.4, "description": "Rewards precise concentration on local grammatical evidence near the top of the attribution ranking."},
         "topk_rationale_recall": {"higher_is_better": true, "coefficient": 0.5, "description": "Checks whether the top-k attributed tokens recover the actual grammar-error rationale tokens, where k is the rationale count."},
         "rationale_ndcg": {"higher_is_better": true, "coefficient": 0.35, "description": "Rewards ranking grammar-error rationale tokens early throughout the attribution list, reducing ties when exact top-k recovery is coarse."},
-        "distractor_attribution_mass": {"higher_is_better": false, "coefficient": -0.3, "description": "Penalizes positive attribution mass assigned to syntactic non-rationale tokens."}
+        "distractor_attribution_mass": {"higher_is_better": false, "coefficient": -0.3, "description": "Penalizes attribution mass assigned outside the human rationale, with empty explanations treated as worst-case."}
       },
       "results": {
         "lime_standard": {"type": "baseline", "roc_auc": 0.255, "pr_auc": 0.210},

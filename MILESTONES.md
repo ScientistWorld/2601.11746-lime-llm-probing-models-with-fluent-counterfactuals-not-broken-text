@@ -46,5 +46,10 @@
 - Added a scored-evaluation guard that rejects deterministic smoke-test LIME-LLM artifacts; `core_claim` must come from the local LLM infiller path.
 - Updated `scripts/run.sh` to rerun the full reproduction before validation and train/test scoring, so the submitted job regenerates method artifacts instead of only rescoring stale outputs.
 
+### [2026-06-02 02:31] - core_claim_plus
+- Final verification kept the milestone at `core_claim_plus`: the reproduced method still beats deletion LIME on all three tracked task families and satisfies the generation-budget constraint.
+- Fixed a scoring corner case so empty explanations are worst-case, not best-case, for distractor attribution mass.
+- Removed tracked generated artifact directories and verified download URLs, train/test evaluation, method/eval separation, and `python validate.py --compare`.
+
 ## Stop Justification
 - Completed at milestone `core_claim_plus`.

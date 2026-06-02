@@ -24,6 +24,8 @@ Scheduler job `3fd0a4df-046` reached `core_claim_plus`. The packaged full reprod
 
 Follow-up audit on 2026-06-02 found that `scripts/run.sh` only rescored existing artifacts and that the main score artifact omitted auxiliary metrics declared in `reference.json`. The evaluator now computes those metrics from explanation artifacts, rejects deterministic smoke-test LIME-LLM outputs, and `scripts/run.sh` reruns the full reproduction before validation and train/test scoring.
 
+Final verification on 2026-06-02 found and fixed one scoring-incentive issue: zero-mass explanations are now worst-case for `distractor_attribution_mass` instead of best-case. The main, train, and test score files were regenerated after the fix, download URLs were verified, generated root artifacts were removed from version control, and `python validate.py --compare` passes.
+
 ## Results
 
 Current verified local-Qwen results on the tracked scaled benchmark from job `3fd0a4df-046`:
@@ -34,6 +36,7 @@ Current verified local-Qwen results on the tracked scaled benchmark from job `3f
 - Generation efficiency: LIME-LLM uses 1.0 actual local generation call per instance and 20 samples per explanation.
 - Kernel ablation: hybrid mean ROC-AUC 0.681628, BoW-only mean ROC-AUC 0.688012, and embedding-only mean ROC-AUC 0.683524.
 - Auxiliary ranking metrics are included in `scoring/scores.json`; for the primary LIME-LLM run, top-k rationale recall is 0.444444 on SST-2, 0.266667 on HateXplain, and 0.583333 on CoLA.
+- Distractor attribution mass is now worst-case for empty explanations. Under that corrected constraint metric, LIME-LLM scores 0.580104 on SST-2, 0.669341 on HateXplain, and 0.507001 on CoLA; deletion LIME scores 0.717736, 1.000000, and 1.000000 respectively.
 
 Earlier deterministic or malformed-parser scores should not be treated as current results. The corrected evaluator reports actual generation calls from method artifacts and loads fixed rationale labels from `data/`.
 
