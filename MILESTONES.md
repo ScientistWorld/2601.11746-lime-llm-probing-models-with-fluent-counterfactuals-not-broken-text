@@ -24,5 +24,9 @@
 - Reviewed failed GPU job `c043c567-2a8`; the local Qwen infiller and MiniLM embedding model loaded, but generation crashed because the chat-template batch was passed positionally to `model.generate`.
 - Fixed the local-LLM generation wrapper and prepared a focused SST-2 real-infiller validation job before rerunning the full reproduction matrix.
 
+### [2026-06-02 01:30] - method_runs
+- Reviewed completed GPU job `4032e32a-30c`; the real local-LLM method ran and evaluated, but SST-2 ROC-AUC was 0.412879 versus deletion LIME at 0.492424, so `core_claim` is not restored.
+- Diagnosed malformed local-LLM outputs and per-sample generation calls; updated the method to batch all mask prompts in one generation call per instance and recover slot replacements from delimiter outputs or aligned full-sentence completions.
+
 ## Stop Justification
 - Not stopped. A GPU validation job is being submitted to run the corrected local-LLM reproduction path.

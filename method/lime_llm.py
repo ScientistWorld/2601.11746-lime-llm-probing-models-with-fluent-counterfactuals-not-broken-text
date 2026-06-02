@@ -13,6 +13,7 @@ import argparse
 import json
 import math
 import random
+import re
 from pathlib import Path
 from typing import Protocol, Sequence
 
@@ -118,6 +119,9 @@ class LocalLLMInfiller:
 
         self.torch = torch
         self.tokenizer = AutoTokenizer.from_pretrained(model_path, local_files_only=True)
+        self.tokenizer.padding_side = "left"
+        if self.tokenizer.pad_token_id is None:
+            self.tokenizer.pad_token = self.tokenizer.eos_token
         dtype = torch.float16 if torch.cuda.is_available() else torch.float32
         self.model = AutoModelForCausalLM.from_pretrained(
             model_path,
@@ -129,10 +133,8 @@ class LocalLLMInfiller:
         self.max_new_tokens = max_new_tokens
         self.generation_calls = 0
 
-    def infill(self, dataset: str, label: str, target_label: str, tokens: Sequence[str], mask: Sequence[int], strategy: str) -> str:
+    def _prompt(self, dataset: str, label: str, target_label: str, tokens: Sequence[str], mask: Sequence[int], strategy: str) -> str:
         missing = [tok for tok, keep in zip(tokens, mask) if not keep]
-        if not missing:
-            return detokenize(tokens)
         masked = detokenize([tok if keep else "<mask>" for tok, keep in zip(tokens, mask)])
         if strategy == "neutral":
             intent = f"preserve the classifier label '{label}'"
@@ -140,25 +142,63 @@ class LocalLLMInfiller:
         else:
             intent = f"move the sentence toward counterfactual label '{target_label}'"
             constraint = "Avoid synonyms of masked sentiment, toxicity, or grammar-error words; choose replacements that can change the decision boundary."
+        domain = {
+            "sst2": "movie-review sentiment",
+            "hatexplain": "toxicity or offensive-language moderation",
+            "cola": "English grammatical acceptability",
+        }.get(dataset, dataset)
         prompt = (
-            "You are an NLP counterfactual infiller for a LIME-style local explanation.\n"
-            f"Dataset: {dataset}. Original label: {label}. Goal: {intent}.\n"
+            "You are an NLP counterfactual infiller for a LIME-style local explanation. "
+            "Output only slot replacements, not a full sentence.\n"
+            f"Dataset: {dataset} ({domain}). Original label: {label}. Goal: {intent}.\n"
             f"Original sentence: {detokenize(tokens)}\n"
             f"Masked sentence: {masked}\n"
             f"There are {len(missing)} <mask> slots. {constraint}\n"
-            "Return exactly one replacement token or short phrase for each slot, separated only by ' | '. "
-            "Do not repeat preserved anchor words unless they fill a mask. Do not add explanations."
+            "Format rules:\n"
+            "- Return exactly one token or short phrase per slot.\n"
+            "- Separate slots with exactly ' | '.\n"
+            "- Do not output the completed sentence.\n"
+            "- Do not repeat preserved anchor words unless they fill a mask.\n"
+            "Example: Masked sentence: The movie was <mask>, predictable, and <mask> slow.\n"
+            "Example output: ordinary | noticeably\n"
+            "Your output:"
         )
         if getattr(self.tokenizer, "chat_template", None):
             messages = [{"role": "user", "content": prompt}]
-            rendered_prompt = self.tokenizer.apply_chat_template(
+            return self.tokenizer.apply_chat_template(
                 messages,
                 add_generation_prompt=True,
                 tokenize=False,
             )
-        else:
-            rendered_prompt = prompt
-        encoded = self.tokenizer(rendered_prompt, return_tensors="pt")
+        return prompt
+
+    def infill(self, dataset: str, label: str, target_label: str, tokens: Sequence[str], mask: Sequence[int], strategy: str) -> str:
+        return self.infill_many(dataset, label, target_label, tokens, [mask], [strategy])[0]
+
+    def infill_many(
+        self,
+        dataset: str,
+        label: str,
+        target_label: str,
+        tokens: Sequence[str],
+        masks: Sequence[Sequence[int]],
+        strategies: Sequence[str],
+    ) -> list[str]:
+        prompts: list[str] = []
+        prompt_indices: list[int] = []
+        for mask, strategy in zip(masks, strategies):
+            if all(mask):
+                prompts.append("")
+            else:
+                prompts.append(self._prompt(dataset, label, target_label, tokens, mask, strategy))
+                prompt_indices.append(len(prompts) - 1)
+        if not prompt_indices:
+            return [detokenize(tokens) for _ in masks]
+        encoded = self.tokenizer(
+            [prompts[i] for i in prompt_indices],
+            return_tensors="pt",
+            padding=True,
+        )
         encoded = {key: value.to(self.model.device) for key, value in encoded.items()}
         prompt_tokens = encoded["input_ids"].shape[-1]
         with self.torch.no_grad():
@@ -169,26 +209,134 @@ class LocalLLMInfiller:
                 pad_token_id=self.tokenizer.pad_token_id or self.tokenizer.eos_token_id,
             )
         self.generation_calls += 1
-        decoded = self.tokenizer.decode(output[0, prompt_tokens:], skip_special_tokens=True)
-        replacements = _parse_replacements(decoded, len(missing))
-        new_tokens = []
-        repl_i = 0
-        for tok, keep in zip(tokens, mask):
-            if keep:
-                new_tokens.append(tok)
-            else:
-                new_tokens.extend(tokenize(replacements[repl_i]) or [tok])
-                repl_i += 1
-        return detokenize(new_tokens)
+        decoded_by_index = {
+            original_i: self.tokenizer.decode(output[row_i, prompt_tokens:], skip_special_tokens=True)
+            for row_i, original_i in enumerate(prompt_indices)
+        }
+        texts = []
+        for i, mask in enumerate(masks):
+            if all(mask):
+                texts.append(detokenize(tokens))
+                continue
+            expected = sum(1 for keep in mask if not keep)
+            replacements = _parse_replacements(decoded_by_index[i], expected, tokens, mask)
+            texts.append(_fill_masked_tokens(tokens, mask, replacements))
+        return texts
 
 
-def _parse_replacements(text: str, expected: int) -> list[str]:
-    first_line = text.strip().splitlines()[0] if text.strip() else ""
-    cleaned = first_line.replace("Replacements:", "").strip()
+def _fill_masked_tokens(tokens: Sequence[str], mask: Sequence[int], replacements: Sequence[str]) -> str:
+    new_tokens = []
+    repl_i = 0
+    for tok, keep in zip(tokens, mask):
+        if keep:
+            new_tokens.append(tok)
+        else:
+            new_tokens.extend(tokenize(replacements[repl_i]) or [tok])
+            repl_i += 1
+    return detokenize(new_tokens)
+
+
+def _parse_replacements(
+    text: str,
+    expected: int,
+    tokens: Sequence[str] | None = None,
+    mask: Sequence[int] | None = None,
+) -> list[str]:
+    cleaned = _clean_generation(text)
     parts = [p.strip(" \t\"'.,") for p in cleaned.split("|") if p.strip(" \t\"'.,")]
-    if len(parts) < expected:
-        parts.extend([""] * (expected - len(parts)))
-    return [part or "the" for part in parts[:expected]]
+    if len(parts) >= expected and not _looks_like_sentence(parts[0]):
+        return [_sanitize_replacement(part) for part in parts[:expected]]
+    if tokens is not None and mask is not None:
+        aligned = _replacements_from_completed_sentence(cleaned, tokens, mask)
+        if aligned:
+            return aligned
+    words = [tok for tok in tokenize(cleaned) if tok.isalpha()]
+    if len(words) >= expected:
+        return [_sanitize_replacement(word) for word in words[:expected]]
+    words.extend(["the"] * (expected - len(words)))
+    return words[:expected]
+
+
+def _clean_generation(text: str) -> str:
+    cleaned = text.strip()
+    cleaned = re.sub(r"^(replacements?|output|answer)\s*:\s*", "", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"^\s*[-*\d.)]+\s*", "", cleaned)
+    first_line = cleaned.splitlines()[0].strip() if cleaned else ""
+    if "|" in first_line:
+        return first_line
+    return first_line or cleaned
+
+
+def _looks_like_sentence(text: str) -> bool:
+    toks = tokenize(text)
+    return len(toks) > 6 or any(tok in {".", "!", "?"} for tok in toks)
+
+
+def _sanitize_replacement(text: str) -> str:
+    toks = tokenize(text)
+    if not toks:
+        return "the"
+    if len(toks) > 5:
+        toks = [tok for tok in toks if tok.isalpha()][:3] or toks[:1]
+    return detokenize(toks)
+
+
+def _replacements_from_completed_sentence(text: str, tokens: Sequence[str], mask: Sequence[int]) -> list[str] | None:
+    generated = tokenize(text)
+    if not generated:
+        return None
+    generated = _truncate_repeated_completion(generated, tokens)
+    kept_positions = [i for i, keep in enumerate(mask) if keep]
+    generated_anchor_positions: dict[int, int] = {}
+    cursor = 0
+    for original_i in kept_positions:
+        anchor = tokens[original_i].lower()
+        found = None
+        for gen_i in range(cursor, len(generated)):
+            if generated[gen_i].lower() == anchor:
+                found = gen_i
+                break
+        if found is None:
+            continue
+        generated_anchor_positions[original_i] = found
+        cursor = found + 1
+    if not generated_anchor_positions:
+        return None
+    replacements = []
+    i = 0
+    while i < len(tokens):
+        if mask[i]:
+            i += 1
+            continue
+        start = i
+        while i < len(tokens) and not mask[i]:
+            i += 1
+        run_len = i - start
+        prev_anchor = max((pos for pos in generated_anchor_positions if pos < start), default=None)
+        next_anchor = min((pos for pos in generated_anchor_positions if pos >= i), default=None)
+        left = generated_anchor_positions[prev_anchor] + 1 if prev_anchor is not None else 0
+        right = generated_anchor_positions[next_anchor] if next_anchor is not None else len(generated)
+        segment = [tok for tok in generated[left:right] if tok not in {",", ".", "!", "?", ";", ":"}]
+        if not segment:
+            replacements.extend(["the"] * run_len)
+            continue
+        if run_len == 1:
+            replacements.append(_sanitize_replacement(detokenize(segment)))
+        else:
+            segment = segment[:run_len] if len(segment) >= run_len else segment + [segment[-1]] * (run_len - len(segment))
+            replacements.extend(_sanitize_replacement(tok) for tok in segment[:run_len])
+    return replacements if len(replacements) == sum(1 for keep in mask if not keep) else None
+
+
+def _truncate_repeated_completion(generated: list[str], tokens: Sequence[str]) -> list[str]:
+    prefix = [tok.lower() for tok in tokens[:2] if tok.isalpha()]
+    if len(prefix) < 2:
+        return generated
+    lowered = [tok.lower() for tok in generated]
+    for i in range(1, len(lowered) - len(prefix) + 1):
+        if lowered[i:i + len(prefix)] == prefix:
+            return generated[:i]
+    return generated
 
 
 def bow_cosine(a: Sequence[str], b: Sequence[str]) -> float:
@@ -311,9 +459,15 @@ def explain_one(example, n_samples: int, seed: int, kernel: ProximityKernel, inf
     target_scores = []
     weights = []
     calls_before = infiller.generation_calls
-    for i, mask in enumerate(masks):
-        strategy = "neutral" if i < neutral_count else "boundary"
-        text = infiller.infill(example.dataset, original_label, target_label, tokens, mask, strategy)
+    strategies = ["neutral" if i < neutral_count else "boundary" for i in range(len(masks))]
+    if hasattr(infiller, "infill_many"):
+        texts = infiller.infill_many(example.dataset, original_label, target_label, tokens, masks, strategies)  # type: ignore[attr-defined]
+    else:
+        texts = [
+            infiller.infill(example.dataset, original_label, target_label, tokens, mask, strategy)
+            for mask, strategy in zip(masks, strategies)
+        ]
+    for mask, strategy, text in zip(masks, strategies, texts):
         probs = predict_proba(example.dataset, text)
         rows.append({"mask": mask, "strategy": strategy, "text": text, "probs": probs})
         target_scores.append(probs[original_label])

@@ -16,6 +16,8 @@ Current milestone is reset to `method_runs` until the corrected local-LLM path f
 
 Scheduler job `c043c567-2a8` loaded the local Qwen infiller and MiniLM embedding model successfully, then failed before producing explanations because the chat-template batch object was passed positionally to `model.generate`. The generation wrapper now renders the chat template to text, tokenizes that text into an `input_ids`/`attention_mask` batch, moves each tensor to the model device, and calls `generate(**encoded)`.
 
+Scheduler job `4032e32a-30c` completed, but did not support the core claim. On SST-2 the corrected local-LLM artifact scored ROC-AUC 0.412879 versus deletion LIME at 0.492424, and the evaluator honestly reported 20 generation calls per instance. Inspection of `outputs/lime_llm/explanations.json` showed that the local model often returned full completed sentences or multiple alternatives rather than the requested delimiter-separated slot replacements; the parser then inserted long sentence fragments into one mask and `"the"` into the remaining masks. The method now uses one batched local generation invocation per explained instance, a stricter slot-only prompt, and a parser that can recover replacements from either delimiter-separated outputs or full-sentence completions by aligning preserved anchor tokens.
+
 ## Results
 
 On the tracked scaled benchmark, LIME-LLM improves ROC-AUC over deletion LIME on all three task families:
@@ -34,11 +36,15 @@ The current corrected reproduction is at `method_runs` pending a GPU job. Furthe
 
 The next submitted job is intentionally scoped to SST-2 only. It runs deletion LIME plus the corrected real local-LLM LIME-LLM path with the hybrid kernel, then evaluates via the reusable evaluator. If this run completes and beats the deletion baseline on rationale ROC-AUC while reporting real generation-call counts, it is enough to restore `core_claim`; the full three-task and kernel-ablation run remains the next expansion target.
 
+The next submitted job keeps the same focused SST-2 scope and 20-sample budget, but should now report one actual local generation invocation per instance because all mask prompts are batched through a single `model.generate` call for that explanation.
+
 ## Issues
 
 The markdown and PDF mention an open-source Python package but do not expose a usable URL. A string search found no repository or package link.
 
 Job `c043c567-2a8` exposed an incompatibility between the previous chat-template call and the installed `transformers` generation API. The issue was fixed in `method/lime_llm.py`; no data, model download, or container dependency issue was observed in that job.
+
+Job `4032e32a-30c` exposed a method-quality failure rather than an execution failure: malformed infill parsing produced off-manifold neighborhoods and LIME-LLM underperformed the deletion baseline. The parser and generation batching have been revised; the milestone remains `method_runs` until a new scheduler result demonstrates the core effect.
 
 ## Deviations from Paper
 
