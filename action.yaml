@@ -1,6 +1,5 @@
-# Final verification completed.
-action: done
-gpus: 0
+action: submit
+gpus: 1
 test: false
 milestone: core_claim_plus
-notes: "Final verification passed: evaluator is reusable, method-agnostic docs were tightened, download URLs verified, and validate.py --compare passes."
+notes: "Rerun full LIME-LLM reproduction from scripts/run.sh after hardening evaluator metrics and preventing stale-output-only scoring."

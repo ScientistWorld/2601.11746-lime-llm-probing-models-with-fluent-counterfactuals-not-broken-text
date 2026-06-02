@@ -41,5 +41,10 @@
 - Verified the paper's generation-budget constraint in the full evaluated artifact: 1.0 local generation call per instance and 20 samples per explanation.
 - Ran the kernel ablation suite. Hybrid, BoW-only, and embedding-only kernels all produced strong rationale alignment, but the scaled benchmark did not reproduce the paper's exact hybrid-best ordering, so this is recorded as `core_claim_plus` rather than a higher milestone.
 
+### [2026-06-02 02:22] - core_claim_plus
+- Hardened the evaluator so `scores.json` reports every metric declared in `reference.json`, including top-k rationale recall, rationale nDCG, distractor attribution mass, and kernel-ablation ranking summaries.
+- Added a scored-evaluation guard that rejects deterministic smoke-test LIME-LLM artifacts; `core_claim` must come from the local LLM infiller path.
+- Updated `scripts/run.sh` to rerun the full reproduction before validation and train/test scoring, so the submitted job regenerates method artifacts instead of only rescoring stale outputs.
+
 ## Stop Justification
 - Completed at milestone `core_claim_plus`.

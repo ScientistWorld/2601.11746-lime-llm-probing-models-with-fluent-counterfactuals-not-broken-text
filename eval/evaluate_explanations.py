@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 from collections import defaultdict
 from pathlib import Path
@@ -55,8 +56,46 @@ def pr_auc(labels: list[int], scores: list[float]) -> float:
     return area
 
 
+def topk_rationale_recall(labels: list[int], scores: list[float]) -> float:
+    k = sum(labels)
+    if k == 0:
+        return 0.0
+    order = sorted(range(len(scores)), key=lambda i: scores[i], reverse=True)
+    recovered = sum(labels[i] for i in order[:k])
+    return recovered / k
+
+
+def rationale_ndcg(labels: list[int], scores: list[float]) -> float:
+    if not any(labels):
+        return 0.0
+    order = sorted(range(len(scores)), key=lambda i: scores[i], reverse=True)
+
+    def dcg(indices: list[int]) -> float:
+        total = 0.0
+        for rank, i in enumerate(indices, start=1):
+            if labels[i]:
+                total += 1.0 / (1.0 if rank == 1 else math.log2(rank + 1))
+        return total
+
+    ideal_order = sorted(range(len(labels)), key=lambda i: labels[i], reverse=True)
+    ideal = dcg(ideal_order)
+    return dcg(order) / ideal if ideal else 0.0
+
+
+def distractor_attribution_mass(labels: list[int], scores: list[float]) -> float:
+    total = sum(abs(score) for score in scores)
+    if total == 0:
+        return 0.0
+    return sum(abs(score) for label, score in zip(labels, scores) if not label) / total
+
+
 def evaluate_file(path: Path) -> dict[str, dict[str, float]]:
     payload = json.loads(path.read_text())
+    if payload.get("generator") == "deterministic":
+        raise ValueError(
+            f"{path} was generated with the deterministic smoke-test infiller; "
+            "scored LIME-LLM runs must use the local LLM infiller."
+        )
     grouped = defaultdict(lambda: {"labels": [], "scores": []})
     for ex in payload["explanations"]:
         if ex["example_id"] not in FIXED_RATIONALES:
@@ -72,6 +111,9 @@ def evaluate_file(path: Path) -> dict[str, dict[str, float]]:
         dataset: {
             "roc_auc": round(roc_auc(vals["labels"], vals["scores"]), 6),
             "pr_auc": round(pr_auc(vals["labels"], vals["scores"]), 6),
+            "topk_rationale_recall": round(topk_rationale_recall(vals["labels"], vals["scores"]), 6),
+            "rationale_ndcg": round(rationale_ndcg(vals["labels"], vals["scores"]), 6),
+            "distractor_attribution_mass": round(distractor_attribution_mass(vals["labels"], vals["scores"]), 6),
         }
         for dataset, vals in grouped.items()
     }
@@ -84,8 +126,22 @@ def kernel_ablation_result(metrics_by_dataset: dict[str, dict[str, float]]) -> d
         for dataset in datasets
         if dataset in metrics_by_dataset
     }
+    topk = [
+        metrics_by_dataset[dataset]["topk_rationale_recall"]
+        for dataset in datasets
+        if dataset in metrics_by_dataset
+    ]
+    ndcg = [
+        metrics_by_dataset[dataset]["rationale_ndcg"]
+        for dataset in datasets
+        if dataset in metrics_by_dataset
+    ]
     if result:
         result["mean_roc_auc"] = round(sum(result.values()) / len(result), 6)
+    if topk:
+        result["mean_topk_rationale_recall"] = round(sum(topk) / len(topk), 6)
+    if ndcg:
+        result["mean_rationale_ndcg"] = round(sum(ndcg) / len(ndcg), 6)
     return result
 
 

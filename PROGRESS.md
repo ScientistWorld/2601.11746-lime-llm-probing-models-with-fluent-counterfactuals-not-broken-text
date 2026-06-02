@@ -22,6 +22,8 @@ Scheduler job `a83d4bb9-9fb` reached `core_claim`. On the focused SST-2 run, loc
 
 Scheduler job `3fd0a4df-046` reached `core_claim_plus`. The packaged full reproduction path completed with deletion LIME, LIME-LLM on all tracked task families, BoW and embedding kernel ablations, evaluation, and `validate.py --compare`. LIME-LLM beat deletion LIME on SST-2, HateXplain, and CoLA, while preserving the generation-budget constraint.
 
+Follow-up audit on 2026-06-02 found that `scripts/run.sh` only rescored existing artifacts and that the main score artifact omitted auxiliary metrics declared in `reference.json`. The evaluator now computes those metrics from explanation artifacts, rejects deterministic smoke-test LIME-LLM outputs, and `scripts/run.sh` reruns the full reproduction before validation and train/test scoring.
+
 ## Results
 
 Current verified local-Qwen results on the tracked scaled benchmark from job `3fd0a4df-046`:
@@ -31,6 +33,7 @@ Current verified local-Qwen results on the tracked scaled benchmark from job `3f
 - CoLA syntax: LIME-LLM 0.696970 ROC-AUC and 0.627585 PR-AUC vs deletion LIME 0.500000 ROC-AUC and 0.318104 PR-AUC.
 - Generation efficiency: LIME-LLM uses 1.0 actual local generation call per instance and 20 samples per explanation.
 - Kernel ablation: hybrid mean ROC-AUC 0.681628, BoW-only mean ROC-AUC 0.688012, and embedding-only mean ROC-AUC 0.683524.
+- Auxiliary ranking metrics are included in `scoring/scores.json`; for the primary LIME-LLM run, top-k rationale recall is 0.444444 on SST-2, 0.266667 on HateXplain, and 0.583333 on CoLA.
 
 Earlier deterministic or malformed-parser scores should not be treated as current results. The corrected evaluator reports actual generation calls from method artifacts and loads fixed rationale labels from `data/`.
 
@@ -53,6 +56,8 @@ Job `d3fe481f-a4a` showed a partial fix: generation accounting was correct, but 
 Job `a83d4bb9-9fb` restored `core_claim` on SST-2 with the corrected word-level mask space and cleaned local-LLM prompt.
 
 Job `3fd0a4df-046` completed the full tracked reproduction suite and restored the core claim across all tracked task families. The scheduler log files were not visible at their reported scratch paths from this workspace, so the result was reviewed through the durable artifacts: `scoring/scores.json` and `python validate.py --compare`.
+
+The next submitted job reruns `scripts/reproduce.sh` from `scripts/run.sh` to verify the hardened evaluator and job script in the compute container.
 
 ## Deviations from Paper
 
