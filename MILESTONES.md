@@ -22,4 +22,4 @@
 - Regenerated `scoring/scores.json`; `python validate.py` and `python validate.py --compare` pass locally.
 
 ## Stop Justification
-- Completed at milestone `core_claim`. The compute-container validation job `5d0b9c97-821` exited 0, and the follow-up validator consistency failure was fixed with regenerated scores that pass local validation.
+- Completed at milestone `core_claim`.

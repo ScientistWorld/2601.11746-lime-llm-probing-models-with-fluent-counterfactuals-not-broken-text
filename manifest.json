@@ -1,0 +1,127 @@
+{
+  "paper": {
+    "arxiv_id": "2601.11746",
+    "title": "LIME-LLM: Probing Models with Fluent Counterfactuals, Not Broken Text",
+    "date": "",
+    "topics": [
+      "paper-type-metric-method",
+      "domain-nlp",
+      "area-llm-interpretability",
+      "category-evaluation",
+      "method-surrogate-based-explanation",
+      "secondary-domain-ai-ml",
+      "secondary-area-xai",
+      "secondary-category-interpretability",
+      "secondary-method-perturbation-based",
+      "selection-category-evaluation"
+    ]
+  },
+  "reproduction": {
+    "milestone": "core_claim",
+    "status": "done",
+    "error": null,
+    "scaffold": "codex",
+    "model": "gpt-5.5",
+    "profile": "gpt-5.5-medium",
+    "effort": "medium",
+    "gpu_hours_used": 0.0,
+    "current_iteration_gpu_budget": 30,
+    "current_iteration_gpu_hours_used": 0.0,
+    "total_gpu_hours_used": 0.0,
+    "current_iteration_cpu_hours_used": 0.01,
+    "total_cpu_hours_used": 0.01,
+    "gpu_budget": 30,
+    "duration_sec": 590.6,
+    "cost_usd": null,
+    "input_tokens": 2844129,
+    "output_tokens": 24756,
+    "cached_input_tokens": 2600960,
+    "cache_creation_tokens": null,
+    "reasoning_tokens": 0,
+    "total_input_tokens": 2844129,
+    "num_turns": 52,
+    "duration_api_ms": null,
+    "num_runs": 1,
+    "iteration_count": 0,
+    "workflow": "standard",
+    "workflow_step": 0,
+    "total_gpu_jobs": 1,
+    "time_breakdown": {
+      "working": 467.19256258010864,
+      "building": 0.07986712455749512,
+      "installing": 1.4519314765930176,
+      "waiting": 41.02822923660278
+    }
+  },
+  "agents": [
+    {
+      "scaffold": "codex",
+      "model": "gpt-5.5",
+      "profile": "gpt-5.5-medium",
+      "effort": "medium",
+      "role": "reproducer",
+      "is_iteration": false,
+      "iteration": 1,
+      "workflow": "standard",
+      "workflow_step": 0,
+      "started_at": 1780360795.4633965,
+      "finished_at": 1780361386.064458,
+      "duration_sec": 590.6,
+      "blocked_sec": 0.0,
+      "status": "done",
+      "error": null,
+      "milestone": "core_claim",
+      "gpu_budget": 30,
+      "gpu_hours_used": 0.0,
+      "total_gpu_hours_used": 0.0,
+      "cpu_hours_used": 0.01,
+      "time_breakdown": {
+        "working": 467.19256258010864,
+        "building": 0.07986712455749512,
+        "installing": 1.4519314765930176,
+        "waiting": 41.02822923660278
+      },
+      "cost_usd": null,
+      "input_tokens": 2844129,
+      "output_tokens": 24756,
+      "cached_input_tokens": 2600960,
+      "cache_creation_tokens": null,
+      "reasoning_tokens": 0,
+      "total_input_tokens": 2844129,
+      "num_turns": 52,
+      "duration_api_ms": null,
+      "tool_uses": {
+        "shell": 41,
+        "file_edit": 11
+      },
+      "gpu_jobs": [
+        {
+          "run_id": "5d0b9c97-821",
+          "command": "bash /home/user/scripts/run.sh",
+          "num_gpus": 0,
+          "num_cpus": 1,
+          "resource": "gpu-cpu",
+          "hive_job_id": "f2a8076d",
+          "status": "completed",
+          "returncode": 0,
+          "duration_sec": 37.1,
+          "submitted_at": 1780361270.394016,
+          "started_at": 1780361272.3792992,
+          "completed_at": 1780361309.465946
+        }
+      ],
+      "progress_log": "### [2026-06-02 00:40] - none\n- Started from a placeholder workspace and read the paper markdown.\n- Identified LIME-LLM's single-mask/single-sample controlled infill protocol, hybrid kernel, and rationale AUC evaluation.\n\n### [2026-06-02 01:20] - method_runs\n- Implemented the LIME-LLM algorithm on a compact tracked benchmark.\n- Implemented deletion LIME baseline and artifact-based evaluator.\n- Ran the full local reproduction pipeline without errors.\n\n### [2026-06-02 01:35] - core_claim\n- Reproduced the central effect on the scaled benchmark: LIME-LLM achieves higher ROC-AUC than deletion LIME on sentiment, toxicity, and syntax rationale-alignment tasks.\n- Added generation-efficiency scoring to track the paper's compact generation budget constraint."
+    }
+  ],
+  "components": {
+    "has_container": true,
+    "has_method_code": true,
+    "has_evaluation": true,
+    "has_download_script": true,
+    "has_reproduce_script": true,
+    "has_method_script": true,
+    "has_baseline": true,
+    "has_reference": true,
+    "has_data": true
+  }
+}
