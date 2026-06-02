@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Focused GPU validation after batching local Qwen generation per instance and fixing infill parsing: rerun SST-2 LIME-LLM, evaluate, and compare to deletion baseline."
+notes: "Focused GPU validation after word-level masking and prompt cleanup: rerun SST-2 LIME-LLM, verify one-call generation constraint, evaluate, and compare to deletion baseline."

@@ -28,5 +28,9 @@
 - Reviewed completed GPU job `4032e32a-30c`; the real local-LLM method ran and evaluated, but SST-2 ROC-AUC was 0.412879 versus deletion LIME at 0.492424, so `core_claim` is not restored.
 - Diagnosed malformed local-LLM outputs and per-sample generation calls; updated the method to batch all mask prompts in one generation call per instance and recover slot replacements from delimiter outputs or aligned full-sentence completions.
 
+### [2026-06-02 01:41] - method_runs
+- Reviewed completed GPU job `d3fe481f-a4a`; generation efficiency now matches the paper constraint at 1.0 generation calls and 20 samples per instance, but SST-2 ROC-AUC was still below deletion LIME at 0.446970 vs 0.492424.
+- Fixed the next failure mode by treating punctuation as fixed anchors rather than mutable explanation features and by removing copyable example replacement words from the local-LLM prompt.
+
 ## Stop Justification
 - Not stopped. A GPU validation job is being submitted to run the corrected local-LLM reproduction path.

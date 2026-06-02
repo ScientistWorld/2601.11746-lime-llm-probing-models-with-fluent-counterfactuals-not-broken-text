@@ -60,11 +60,15 @@ def sample_masks(
     n_tokens: int,
     n_samples: int,
     rng: random.Random,
+    mutable: Sequence[bool] | None = None,
     importances: Sequence[float] | None = None,
     boundary: bool = False,
 ) -> list[list[int]]:
     masks: list[list[int]] = []
     seen: set[tuple[int, ...]] = set()
+    mutable = list(mutable) if mutable is not None else [True for _ in range(n_tokens)]
+    if not any(mutable):
+        raise ValueError("sample_masks requires at least one mutable feature")
     if importances:
         max_imp = max(importances) or 1.0
         scaled = [v / max_imp for v in importances]
@@ -73,11 +77,15 @@ def sample_masks(
     while len(masks) < n_samples:
         if boundary:
             # Boundary probes should create room to alter high-prior tokens.
-            mask = [1 if rng.random() < max(0.15, 0.75 - 0.55 * imp) else 0 for imp in scaled]
+            mask = [
+                1 if (not is_mutable or rng.random() < max(0.15, 0.75 - 0.55 * imp)) else 0
+                for is_mutable, imp in zip(mutable, scaled)
+            ]
         else:
             keep_prob = rng.uniform(0.35, 0.75)
-            mask = [1 if rng.random() < keep_prob else 0 for _ in range(n_tokens)]
-        if all(mask) or not any(mask):
+            mask = [1 if (not is_mutable or rng.random() < keep_prob) else 0 for is_mutable in mutable]
+        mutable_values = [mask[i] for i, is_mutable in enumerate(mutable) if is_mutable]
+        if all(mutable_values) or not any(mutable_values):
             continue
         key = tuple(mask)
         if key not in seen:
@@ -147,10 +155,28 @@ class LocalLLMInfiller:
             "hatexplain": "toxicity or offensive-language moderation",
             "cola": "English grammatical acceptability",
         }.get(dataset, dataset)
+        if dataset == "sst2":
+            task_guidance = (
+                "Neutral slots should be bland movie-review wording. Boundary slots should use clearly "
+                f"{target_label} sentiment wording when the target label is {target_label}."
+            )
+        elif dataset == "hatexplain":
+            task_guidance = (
+                "Neutral slots should preserve the moderation label without adding new abuse. Boundary slots "
+                f"should move toward the {target_label} moderation label without changing preserved group anchors."
+            )
+        elif dataset == "cola":
+            task_guidance = (
+                "Neutral slots should keep the sentence natural. Boundary slots should alter the local grammar "
+                f"toward the {target_label} acceptability label."
+            )
+        else:
+            task_guidance = "Choose replacements that satisfy the stated label intent while preserving anchors."
         prompt = (
             "You are an NLP counterfactual infiller for a LIME-style local explanation. "
             "Output only slot replacements, not a full sentence.\n"
             f"Dataset: {dataset} ({domain}). Original label: {label}. Goal: {intent}.\n"
+            f"Task guidance: {task_guidance}\n"
             f"Original sentence: {detokenize(tokens)}\n"
             f"Masked sentence: {masked}\n"
             f"There are {len(missing)} <mask> slots. {constraint}\n"
@@ -159,8 +185,7 @@ class LocalLLMInfiller:
             "- Separate slots with exactly ' | '.\n"
             "- Do not output the completed sentence.\n"
             "- Do not repeat preserved anchor words unless they fill a mask.\n"
-            "Example: Masked sentence: The movie was <mask>, predictable, and <mask> slow.\n"
-            "Example output: ordinary | noticeably\n"
+            "- Do not include slot numbers, labels, quotes, or explanations.\n"
             "Your output:"
         )
         if getattr(self.tokenizer, "chat_template", None):
@@ -449,12 +474,20 @@ def counterfactual_label(dataset: str, label: str) -> str:
 def explain_one(example, n_samples: int, seed: int, kernel: ProximityKernel, infiller: Infiller) -> dict:
     rng = random.Random(seed)
     tokens = tokenize(example.text)
+    mutable = [tok.isalpha() for tok in tokens]
     original_label = predicted_label(example.dataset, example.text)
     target_label = counterfactual_label(example.dataset, original_label)
     importances = prior_attribution(example.dataset, tokens, original_label)
     neutral_count = n_samples // 2
-    masks = sample_masks(len(tokens), neutral_count, rng)
-    masks.extend(sample_masks(len(tokens), n_samples - neutral_count, rng, importances=importances, boundary=True))
+    masks = sample_masks(len(tokens), neutral_count, rng, mutable=mutable)
+    masks.extend(sample_masks(
+        len(tokens),
+        n_samples - neutral_count,
+        rng,
+        mutable=mutable,
+        importances=importances,
+        boundary=True,
+    ))
     rows = []
     target_scores = []
     weights = []
@@ -473,6 +506,7 @@ def explain_one(example, n_samples: int, seed: int, kernel: ProximityKernel, inf
         target_scores.append(probs[original_label])
         weights.append(kernel.weight(example.text, text, tokens, tokenize(text)))
     attributions = weighted_linear_attribution(masks, target_scores, weights)
+    attributions = [score if tok.isalpha() else 0.0 for tok, score in zip(tokens, attributions)]
     return {
         "example_id": example.example_id,
         "dataset": example.dataset,

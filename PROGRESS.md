@@ -18,6 +18,8 @@ Scheduler job `c043c567-2a8` loaded the local Qwen infiller and MiniLM embedding
 
 Scheduler job `4032e32a-30c` completed, but did not support the core claim. On SST-2 the corrected local-LLM artifact scored ROC-AUC 0.412879 versus deletion LIME at 0.492424, and the evaluator honestly reported 20 generation calls per instance. Inspection of `outputs/lime_llm/explanations.json` showed that the local model often returned full completed sentences or multiple alternatives rather than the requested delimiter-separated slot replacements; the parser then inserted long sentence fragments into one mask and `"the"` into the remaining masks. The method now uses one batched local generation invocation per explained instance, a stricter slot-only prompt, and a parser that can recover replacements from either delimiter-separated outputs or full-sentence completions by aligning preserved anchor tokens.
 
+Scheduler job `d3fe481f-a4a` completed and fixed the generation-budget constraint: LIME-LLM now reports 1.0 generation call per instance and 20 samples per explanation. The benefit metric still failed, with SST-2 ROC-AUC 0.446970 versus deletion LIME at 0.492424. Output inspection showed two remaining problems: punctuation had been sampled as interpretable features and received high surrogate coefficients, and the previous prompt example contaminated many local generations with repeated `"ordinary"` and `"noticeably"` replacements. The next method revision samples only alphabetic word features, keeps punctuation as fixed anchors with zero attribution, and replaces the copyable example with dataset/label guidance.
+
 ## Results
 
 On the tracked scaled benchmark, LIME-LLM improves ROC-AUC over deletion LIME on all three task families:
@@ -38,6 +40,8 @@ The next submitted job is intentionally scoped to SST-2 only. It runs deletion L
 
 The next submitted job keeps the same focused SST-2 scope and 20-sample budget, but should now report one actual local generation invocation per instance because all mask prompts are batched through a single `model.generate` call for that explanation.
 
+The next submitted job keeps the same scope and budget again, now testing whether word-level masking and the cleaned prompt restore the core ROC-AUC improvement while preserving the one-call generation constraint.
+
 ## Issues
 
 The markdown and PDF mention an open-source Python package but do not expose a usable URL. A string search found no repository or package link.
@@ -45,6 +49,8 @@ The markdown and PDF mention an open-source Python package but do not expose a u
 Job `c043c567-2a8` exposed an incompatibility between the previous chat-template call and the installed `transformers` generation API. The issue was fixed in `method/lime_llm.py`; no data, model download, or container dependency issue was observed in that job.
 
 Job `4032e32a-30c` exposed a method-quality failure rather than an execution failure: malformed infill parsing produced off-manifold neighborhoods and LIME-LLM underperformed the deletion baseline. The parser and generation batching have been revised; the milestone remains `method_runs` until a new scheduler result demonstrates the core effect.
+
+Job `d3fe481f-a4a` showed a partial fix: generation accounting is now correct, but the benefit side remains below baseline. The milestone remains `method_runs`.
 
 ## Deviations from Paper
 
