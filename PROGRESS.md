@@ -8,6 +8,8 @@ Implemented deletion-based LIME as a baseline and an evaluation pipeline that re
 
 The packaged pipeline was verified in the compute container by job `5d0b9c97-821` with exit code 0. After a follow-up validator consistency check, deletion-LIME word-fragment handling was corrected, scores were regenerated, and both `python validate.py` and `python validate.py --compare` pass locally. A fresh CPU scheduler validation has been submitted to rerun the packaged reproduction path.
 
+Continuation audit on 2026-06-02 reran `bash scripts/reproduce.sh && python validate.py --compare` successfully. The audit confirmed that the method is paper-specific rather than a generic surrogate, evaluation is independent from `method/`, and scores are regenerated from output artifacts.
+
 ## Results
 
 On the tracked scaled benchmark, LIME-LLM improves ROC-AUC over deletion LIME on all three task families:

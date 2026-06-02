@@ -1,8 +1,8 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: submit
+action: done
 gpus: 0
-test: true
+test: false
 milestone: core_claim
-notes: "CPU test job to rerun the packaged LIME-LLM reproduction path and validate scores against the paper reference."
+notes: "Continuation audit passed: reproduced artifacts regenerate successfully, validation passes, and the scaled LIME-LLM environment supports the core claim."
