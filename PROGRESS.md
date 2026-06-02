@@ -10,6 +10,8 @@ The packaged pipeline was verified in the compute container by job `5d0b9c97-821
 
 Continuation audit on 2026-06-02 reran `bash scripts/reproduce.sh && python validate.py --compare` successfully. The audit confirmed that the method is paper-specific rather than a generic surrogate, evaluation is independent from `method/`, and scores are regenerated from output artifacts.
 
+Current milestone is `core_claim_plus`: the scaled benchmark demonstrates the central effect on three task families, and the evaluator also records the paper's generation-budget constraint. A CPU scheduler validation job is being submitted to rerun the packaged path in the compute environment.
+
 ## Results
 
 On the tracked scaled benchmark, LIME-LLM improves ROC-AUC over deletion LIME on all three task families:
@@ -24,7 +26,7 @@ The generation-efficiency constraint is also reproduced at 1.0 LLM-style call pe
 
 The original paper's exact human rationale files, BERT classifiers, and paid Claude/GPT/Gemini generation setup were not available. A higher milestone would require acquiring or recreating larger public rationale datasets and using an open local infill model or verified released code.
 
-The current reproduction is at `core_claim`. Further work toward higher milestones would require replacing the compact tracked benchmark with larger public rationale datasets and running a local open-weight infill model or a verified upstream release.
+The current reproduction is at `core_claim_plus`. Further work toward higher milestones would require replacing the compact tracked benchmark with larger public rationale datasets and running a local open-weight infill model or a verified upstream release.
 
 ## Issues
 
