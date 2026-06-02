@@ -3,8 +3,8 @@
     "sst2_sentiment": {
       "results": {
         "lime_llm": {
-          "roc_auc": 0.412879,
-          "pr_auc": 0.230733
+          "roc_auc": 0.44697,
+          "pr_auc": 0.250045
         },
         "lime_standard": {
           "roc_auc": 0.492424,
@@ -31,15 +31,15 @@
     "kernel_ablation": {
       "results": {
         "lime_llm_hybrid": {
-          "sst2_roc_auc": 0.412879,
-          "mean_roc_auc": 0.412879
+          "sst2_roc_auc": 0.44697,
+          "mean_roc_auc": 0.44697
         }
       }
     },
     "generation_efficiency": {
       "results": {
         "lime_llm": {
-          "llm_api_calls_per_instance": 20.0,
+          "llm_api_calls_per_instance": 1.0,
           "samples_per_explanation": 20.0
         }
       }
