@@ -36,6 +36,28 @@
         }
       }
     },
+    "kernel_ablation": {
+      "results": {
+        "lime_llm_hybrid": {
+          "sst2_roc_auc": 0.876263,
+          "hatexplain_roc_auc": 0.603509,
+          "cola_roc_auc": 0.535354,
+          "mean_roc_auc": 0.671709
+        },
+        "lime_llm_bow_kernel": {
+          "sst2_roc_auc": 0.878788,
+          "hatexplain_roc_auc": 0.603509,
+          "cola_roc_auc": 0.532828,
+          "mean_roc_auc": 0.671708
+        },
+        "lime_llm_embedding_kernel": {
+          "sst2_roc_auc": 0.869949,
+          "hatexplain_roc_auc": 0.601754,
+          "cola_roc_auc": 0.532828,
+          "mean_roc_auc": 0.668177
+        }
+      }
+    },
     "generation_efficiency": {
       "results": {
         "lime_llm": {
