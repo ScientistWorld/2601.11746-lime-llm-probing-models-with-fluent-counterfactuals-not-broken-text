@@ -1,6 +1,6 @@
-# Run the train/test evaluation split on the compute node.
-action: submit
+# Train/test split evaluation completed.
+action: done
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Re-run split scoring after adding rationale_ndcg to reduce top-k tie saturation on the held-out slice."
+notes: "Fixed held-out rationale split with rank-sensitive nDCG; 80 train metrics, 80 test metrics. lime_llm primary ROC test-train gaps: SST-2 -0.052, HateXplain +0.128, CoLA -0.246, kernel mean -0.057. Caveats: split remains small; top-k is coarse on CoLA/test, but nDCG, ROC/PR, and distractor mass provide non-constant signals."
