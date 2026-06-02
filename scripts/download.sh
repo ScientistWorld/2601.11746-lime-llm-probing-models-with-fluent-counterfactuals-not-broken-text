@@ -9,15 +9,25 @@
 #
 # Update the storage estimate below as you add downloads.
 #
-# Estimated total download size: 0 GB
-# Estimated disk usage after extraction: 0 GB
+# Estimated total download size: 4.0 GB
+# Estimated disk usage after extraction: 4.5 GB
 #
-# This reproduction uses only tracked, compact benchmark data. If future work
-# adds external resources, fetch them into data/downloads/ with verified URLs.
+# Model URLs were verified with curl -I on 2026-06-02:
+# - https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct/resolve/main/config.json
+# - https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/main/config.json
 
 set -euo pipefail
 
 cd /home/user
 
 mkdir -p data/downloads
-echo "No external downloads are required for this scaled reproduction."
+
+if [ ! -e data/downloads/Qwen2.5-1.5B-Instruct ]; then
+  huggingface-cli download Qwen/Qwen2.5-1.5B-Instruct \
+    --local-dir data/downloads/Qwen2.5-1.5B-Instruct
+fi
+
+if [ ! -e data/downloads/all-MiniLM-L6-v2 ]; then
+  huggingface-cli download sentence-transformers/all-MiniLM-L6-v2 \
+    --local-dir data/downloads/all-MiniLM-L6-v2
+fi

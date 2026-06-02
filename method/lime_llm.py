@@ -14,7 +14,7 @@ import json
 import math
 import random
 from pathlib import Path
-from typing import Sequence
+from typing import Protocol, Sequence
 
 from data.lime_llm_benchmark import LABELS, detokenize, load_examples, predict_proba, predicted_label, tokenize
 
@@ -48,12 +48,34 @@ SEMANTIC_GROUPS = {
 }
 
 
-def sample_masks(n_tokens: int, n_samples: int, rng: random.Random) -> list[list[int]]:
+class Infiller(Protocol):
+    generation_calls: int
+
+    def infill(self, dataset: str, label: str, target_label: str, tokens: Sequence[str], mask: Sequence[int], strategy: str) -> str:
+        ...
+
+
+def sample_masks(
+    n_tokens: int,
+    n_samples: int,
+    rng: random.Random,
+    importances: Sequence[float] | None = None,
+    boundary: bool = False,
+) -> list[list[int]]:
     masks: list[list[int]] = []
     seen: set[tuple[int, ...]] = set()
+    if importances:
+        max_imp = max(importances) or 1.0
+        scaled = [v / max_imp for v in importances]
+    else:
+        scaled = [0.0 for _ in range(n_tokens)]
     while len(masks) < n_samples:
-        keep_prob = rng.uniform(0.35, 0.75)
-        mask = [1 if rng.random() < keep_prob else 0 for _ in range(n_tokens)]
+        if boundary:
+            # Boundary probes should create room to alter high-prior tokens.
+            mask = [1 if rng.random() < max(0.15, 0.75 - 0.55 * imp) else 0 for imp in scaled]
+        else:
+            keep_prob = rng.uniform(0.35, 0.75)
+            mask = [1 if rng.random() < keep_prob else 0 for _ in range(n_tokens)]
         if all(mask) or not any(mask):
             continue
         key = tuple(mask)
@@ -72,10 +94,95 @@ def _replacement(token: str, strategy: str) -> str:
     return repl.capitalize() if token[:1].isupper() else repl
 
 
-def infill(tokens: Sequence[str], mask: Sequence[int], strategy: str) -> str:
+class DeterministicInfiller:
+    """Lightweight fallback for smoke tests when model dependencies are absent."""
+
+    generation_calls = 0
+
+    def infill(self, dataset: str, label: str, target_label: str, tokens: Sequence[str], mask: Sequence[int], strategy: str) -> str:
+        return deterministic_infill(tokens, mask, strategy)
+
+
+def deterministic_infill(tokens: Sequence[str], mask: Sequence[int], strategy: str) -> str:
     """Single Mask-Single Sample infilling with verbatim anchors."""
     new_tokens = [tok if keep else _replacement(tok, strategy) for tok, keep in zip(tokens, mask)]
     return detokenize(new_tokens)
+
+
+class LocalLLMInfiller:
+    """Prompted local LLM infiller with hard anchor preservation."""
+
+    def __init__(self, model_path: str, max_new_tokens: int = 64) -> None:
+        import torch
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+
+        self.torch = torch
+        self.tokenizer = AutoTokenizer.from_pretrained(model_path, local_files_only=True)
+        dtype = torch.float16 if torch.cuda.is_available() else torch.float32
+        self.model = AutoModelForCausalLM.from_pretrained(
+            model_path,
+            local_files_only=True,
+            torch_dtype=dtype,
+            device_map="auto" if torch.cuda.is_available() else None,
+        )
+        self.model.eval()
+        self.max_new_tokens = max_new_tokens
+        self.generation_calls = 0
+
+    def infill(self, dataset: str, label: str, target_label: str, tokens: Sequence[str], mask: Sequence[int], strategy: str) -> str:
+        missing = [tok for tok, keep in zip(tokens, mask) if not keep]
+        if not missing:
+            return detokenize(tokens)
+        masked = detokenize([tok if keep else "<mask>" for tok, keep in zip(tokens, mask)])
+        if strategy == "neutral":
+            intent = f"preserve the classifier label '{label}'"
+            constraint = "Use neutral, context-appropriate replacements."
+        else:
+            intent = f"move the sentence toward counterfactual label '{target_label}'"
+            constraint = "Avoid synonyms of masked sentiment, toxicity, or grammar-error words; choose replacements that can change the decision boundary."
+        prompt = (
+            "You are an NLP counterfactual infiller for a LIME-style local explanation.\n"
+            f"Dataset: {dataset}. Original label: {label}. Goal: {intent}.\n"
+            f"Original sentence: {detokenize(tokens)}\n"
+            f"Masked sentence: {masked}\n"
+            f"There are {len(missing)} <mask> slots. {constraint}\n"
+            "Return exactly one replacement token or short phrase for each slot, separated only by ' | '. "
+            "Do not repeat preserved anchor words unless they fill a mask. Do not add explanations."
+        )
+        if hasattr(self.tokenizer, "apply_chat_template"):
+            messages = [{"role": "user", "content": prompt}]
+            encoded = self.tokenizer.apply_chat_template(messages, add_generation_prompt=True, return_tensors="pt")
+        else:
+            encoded = self.tokenizer(prompt, return_tensors="pt").input_ids
+        encoded = encoded.to(self.model.device)
+        with self.torch.no_grad():
+            output = self.model.generate(
+                encoded,
+                max_new_tokens=self.max_new_tokens,
+                do_sample=False,
+                pad_token_id=self.tokenizer.eos_token_id,
+            )
+        self.generation_calls += 1
+        decoded = self.tokenizer.decode(output[0, encoded.shape[-1]:], skip_special_tokens=True)
+        replacements = _parse_replacements(decoded, len(missing))
+        new_tokens = []
+        repl_i = 0
+        for tok, keep in zip(tokens, mask):
+            if keep:
+                new_tokens.append(tok)
+            else:
+                new_tokens.extend(tokenize(replacements[repl_i]) or [tok])
+                repl_i += 1
+        return detokenize(new_tokens)
+
+
+def _parse_replacements(text: str, expected: int) -> list[str]:
+    first_line = text.strip().splitlines()[0] if text.strip() else ""
+    cleaned = first_line.replace("Replacements:", "").strip()
+    parts = [p.strip(" \t\"'.,") for p in cleaned.split("|") if p.strip(" \t\"'.,")]
+    if len(parts) < expected:
+        parts.extend([""] * (expected - len(parts)))
+    return [part or "the" for part in parts[:expected]]
 
 
 def bow_cosine(a: Sequence[str], b: Sequence[str]) -> float:
@@ -100,8 +207,35 @@ def semantic_cosine(a: Sequence[str], b: Sequence[str]) -> float:
     return sum(x * y for x, y in zip(av, bv)) / denom
 
 
-def hybrid_kernel(original_tokens: Sequence[str], new_tokens: Sequence[str]) -> float:
-    return 0.5 * (bow_cosine(original_tokens, new_tokens) + semantic_cosine(original_tokens, new_tokens))
+def proximity_weight(original_tokens: Sequence[str], new_tokens: Sequence[str], kernel: str) -> float:
+    if kernel == "bow":
+        return bow_cosine(original_tokens, new_tokens)
+    if kernel == "semantic":
+        return semantic_cosine(original_tokens, new_tokens)
+    if kernel == "hybrid":
+        return 0.5 * (bow_cosine(original_tokens, new_tokens) + semantic_cosine(original_tokens, new_tokens))
+    raise ValueError(f"unknown kernel: {kernel}")
+
+
+class ProximityKernel:
+    def __init__(self, kernel: str, embedding_model_path: str | None = None) -> None:
+        self.kernel = kernel
+        self.embedding_model = None
+        if kernel in {"hybrid", "semantic"} and embedding_model_path:
+            from sentence_transformers import SentenceTransformer
+
+            self.embedding_model = SentenceTransformer(embedding_model_path, local_files_only=True)
+
+    def weight(self, original_text: str, new_text: str, original_tokens: Sequence[str], new_tokens: Sequence[str]) -> float:
+        if self.embedding_model is None:
+            return proximity_weight(original_tokens, new_tokens, self.kernel)
+        if self.kernel == "bow":
+            return bow_cosine(original_tokens, new_tokens)
+        embeddings = self.embedding_model.encode([original_text, new_text], normalize_embeddings=True, show_progress_bar=False)
+        sem = float(sum(a * b for a, b in zip(embeddings[0], embeddings[1])))
+        if self.kernel == "semantic":
+            return sem
+        return 0.5 * (bow_cosine(original_tokens, new_tokens) + sem)
 
 
 def weighted_linear_attribution(masks: list[list[int]], y: list[float], weights: list[float]) -> list[float]:
@@ -139,21 +273,45 @@ def solve_linear_system(a: list[list[float]], b: list[float]) -> list[float]:
     return [aug[i][-1] for i in range(n)]
 
 
-def explain_one(example, n_samples: int, seed: int) -> dict:
+def prior_attribution(dataset: str, tokens: Sequence[str], label: str) -> list[float]:
+    original = predict_proba(dataset, detokenize(tokens))[label]
+    scores = []
+    for i in range(len(tokens)):
+        if not tokens[i].isalpha():
+            scores.append(0.0)
+            continue
+        perturbed = detokenize([tok for j, tok in enumerate(tokens) if j != i])
+        scores.append(abs(original - predict_proba(dataset, perturbed)[label]))
+    return scores
+
+
+def counterfactual_label(dataset: str, label: str) -> str:
+    labels = LABELS[dataset]
+    if len(labels) == 2:
+        return labels[1] if labels[0] == label else labels[0]
+    return next(candidate for candidate in labels if candidate != label)
+
+
+def explain_one(example, n_samples: int, seed: int, kernel: ProximityKernel, infiller: Infiller) -> dict:
     rng = random.Random(seed)
     tokens = tokenize(example.text)
     original_label = predicted_label(example.dataset, example.text)
-    masks = sample_masks(len(tokens), n_samples, rng)
+    target_label = counterfactual_label(example.dataset, original_label)
+    importances = prior_attribution(example.dataset, tokens, original_label)
+    neutral_count = n_samples // 2
+    masks = sample_masks(len(tokens), neutral_count, rng)
+    masks.extend(sample_masks(len(tokens), n_samples - neutral_count, rng, importances=importances, boundary=True))
     rows = []
     target_scores = []
     weights = []
+    calls_before = infiller.generation_calls
     for i, mask in enumerate(masks):
-        strategy = "neutral" if i < n_samples // 2 else "boundary"
-        text = infill(tokens, mask, strategy)
+        strategy = "neutral" if i < neutral_count else "boundary"
+        text = infiller.infill(example.dataset, original_label, target_label, tokens, mask, strategy)
         probs = predict_proba(example.dataset, text)
         rows.append({"mask": mask, "strategy": strategy, "text": text, "probs": probs})
         target_scores.append(probs[original_label])
-        weights.append(hybrid_kernel(tokens, tokenize(text)))
+        weights.append(kernel.weight(example.text, text, tokens, tokenize(text)))
     attributions = weighted_linear_attribution(masks, target_scores, weights)
     return {
         "example_id": example.example_id,
@@ -164,6 +322,9 @@ def explain_one(example, n_samples: int, seed: int) -> dict:
         "tokens": tokens,
         "rationales": list(example.rationales),
         "attributions": attributions,
+        "kernel": kernel.kernel,
+        "generation_calls": infiller.generation_calls - calls_before,
+        "prior_attribution": importances,
         "neighborhood": rows,
     }
 
@@ -174,14 +335,34 @@ def main() -> None:
     parser.add_argument("--samples", type=int, default=20)
     parser.add_argument("--seed", type=int, default=13)
     parser.add_argument("--datasets", default="sst2,cola,hatexplain")
+    parser.add_argument("--kernel", choices=["hybrid", "bow", "semantic"], default="hybrid")
+    parser.add_argument("--method-name", default="lime_llm")
+    parser.add_argument("--generator", choices=["local-llm", "deterministic"], default="local-llm")
+    parser.add_argument("--generator-model", default="data/downloads/Qwen2.5-1.5B-Instruct")
+    parser.add_argument("--embedding-model", default="data/downloads/all-MiniLM-L6-v2")
     args = parser.parse_args()
 
     selected = set(args.datasets.split(","))
     examples = [ex for ex in load_examples() if ex.dataset in selected]
-    explanations = [explain_one(ex, args.samples, args.seed + i * 997) for i, ex in enumerate(examples)]
+    infiller: Infiller
+    if args.generator == "local-llm":
+        infiller = LocalLLMInfiller(args.generator_model)
+    else:
+        infiller = DeterministicInfiller()
+    proximity = ProximityKernel(args.kernel, args.embedding_model if args.generator == "local-llm" else None)
+    explanations = [explain_one(ex, args.samples, args.seed + i * 997, proximity, infiller) for i, ex in enumerate(examples)]
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({"method": "lime_llm", "explanations": explanations}, indent=2))
+    avg_calls = sum(ex["generation_calls"] for ex in explanations) / len(explanations) if explanations else 0.0
+    out.write_text(json.dumps({
+        "method": args.method_name,
+        "generator": args.generator,
+        "generator_model": args.generator_model if args.generator == "local-llm" else None,
+        "embedding_model": args.embedding_model if args.generator == "local-llm" else None,
+        "kernel": args.kernel,
+        "llm_generation_calls_per_instance": avg_calls,
+        "explanations": explanations,
+    }, indent=2))
 
 
 if __name__ == "__main__":

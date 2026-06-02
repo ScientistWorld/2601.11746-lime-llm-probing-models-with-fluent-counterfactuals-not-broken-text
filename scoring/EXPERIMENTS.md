@@ -15,3 +15,7 @@ Tests whether the reproduced explanation system can identify local grammatical e
 ## generation_efficiency
 
 Tests whether the explanation system operates within a compact generation/query budget. This prevents improvements that come only from spending far more generated samples or LLM calls per explained instance.
+
+## kernel_ablation
+
+Tests whether changing only the locality weighting signal affects rationale alignment. This experiment helps future agents see whether gains come from better local evidence and weighting rather than from changing the task, labels, or classifier.

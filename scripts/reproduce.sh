@@ -18,5 +18,24 @@ set -euo pipefail
 
 cd /home/user
 
+rm -rf outputs/lime_deletion outputs/lime_llm outputs/lime_llm_bow outputs/lime_llm_semantic
+
 bash scripts/baseline.sh
 bash scripts/method.sh
+
+mkdir -p outputs/lime_llm_bow outputs/lime_llm_semantic
+python -m method.lime_llm \
+  --output outputs/lime_llm_bow/explanations.json \
+  --samples "${LIME_LLM_SAMPLES:-20}" \
+  --seed "${SEED:-13}" \
+  --kernel bow \
+  --method-name lime_llm_bow_kernel
+
+python -m method.lime_llm \
+  --output outputs/lime_llm_semantic/explanations.json \
+  --samples "${LIME_LLM_SAMPLES:-20}" \
+  --seed "${SEED:-13}" \
+  --kernel semantic \
+  --method-name lime_llm_embedding_kernel
+
+bash scripts/evaluate.sh

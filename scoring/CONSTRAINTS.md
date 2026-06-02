@@ -16,6 +16,10 @@ Methods must write explanation artifacts with tokens, binary rationale labels, a
 
 For the main proposed-method comparison, keep the paper-scale budget of 20 neighborhood samples per explanation and one batched generation call per instance. Additional exploratory runs may use other budgets, but the score submitted for `generation_efficiency` must report the actual budget used.
 
+## Kernel Ablation
+
+For `kernel_ablation`, change only the proximity weighting function. Keep the same examples, black-box predictor, mask generation seed, infill strategy, sample count, and surrogate fitting code so the comparison isolates the locality kernel.
+
 ## Compliance Checklist
 
 - [ ] Reported scores use only the tracked benchmark examples
@@ -23,3 +27,4 @@ For the main proposed-method comparison, keep the paper-scale budget of 20 neigh
 - [ ] Evaluation reads artifacts rather than rerunning the method internally
 - [ ] `samples_per_explanation` and `llm_api_calls_per_instance` are reported honestly
 - [ ] `eval/` does not import from `method/`
+- [ ] Kernel ablation variants change only the proximity weighting function

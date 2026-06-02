@@ -2,7 +2,7 @@
   "experiments": {
     "sst2_sentiment": {
       "description": "SST-2 sentiment rationale alignment from Table 2.",
-      "weight": 0.3,
+      "weight": 0.25,
       "primary_metric": "roc_auc",
       "metrics": {
         "roc_auc": {"higher_is_better": true, "coefficient": 1.0},
@@ -18,7 +18,7 @@
     },
     "hatexplain_toxicity": {
       "description": "HateXplain toxicity rationale alignment from Table 2.",
-      "weight": 0.3,
+      "weight": 0.25,
       "primary_metric": "roc_auc",
       "metrics": {
         "roc_auc": {"higher_is_better": true, "coefficient": 1.0},
@@ -34,7 +34,7 @@
     },
     "cola_syntax": {
       "description": "CoLA unacceptable-sentence rationale alignment from Table 2.",
-      "weight": 0.3,
+      "weight": 0.25,
       "primary_metric": "roc_auc",
       "metrics": {
         "roc_auc": {"higher_is_better": true, "coefficient": 1.0},
@@ -59,6 +59,22 @@
       "results": {
         "llime_generative": {"type": "baseline", "llm_api_calls_per_instance": 23.666667, "samples_per_explanation": 23.666667},
         "lime_llm": {"type": "proposed", "llm_api_calls_per_instance": 1.0, "samples_per_explanation": 20.0}
+      }
+    },
+    "kernel_ablation": {
+      "description": "Locality-kernel ablation from Table 3, comparing hybrid, BoW-only, and embedding-only proximity.",
+      "weight": 0.15,
+      "primary_metric": "mean_roc_auc",
+      "metrics": {
+        "mean_roc_auc": {"higher_is_better": true, "coefficient": 1.0},
+        "sst2_roc_auc": {"higher_is_better": true, "coefficient": 0.2},
+        "hatexplain_roc_auc": {"higher_is_better": true, "coefficient": 0.2},
+        "cola_roc_auc": {"higher_is_better": true, "coefficient": 0.2}
+      },
+      "results": {
+        "lime_llm_hybrid": {"type": "proposed", "mean_roc_auc": 0.635667, "sst2_roc_auc": 0.681, "hatexplain_roc_auc": 0.626, "cola_roc_auc": 0.598},
+        "lime_llm_bow_kernel": {"type": "proposed", "mean_roc_auc": 0.629333, "sst2_roc_auc": 0.655, "hatexplain_roc_auc": 0.611, "cola_roc_auc": 0.622},
+        "lime_llm_embedding_kernel": {"type": "proposed", "mean_roc_auc": 0.627667, "sst2_roc_auc": 0.697, "hatexplain_roc_auc": 0.599, "cola_roc_auc": 0.587}
       }
     }
   }

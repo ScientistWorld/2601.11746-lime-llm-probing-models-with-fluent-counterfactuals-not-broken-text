@@ -16,4 +16,8 @@
 
 set -e
 
-echo "No Python packages beyond the base Python standard library are required."
+uv pip install --system \
+  torch \
+  transformers \
+  accelerate \
+  sentence-transformers

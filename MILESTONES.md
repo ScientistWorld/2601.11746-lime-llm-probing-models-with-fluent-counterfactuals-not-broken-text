@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: core_claim_plus**
+**Current: method_runs**
 
 ## Progress Log
 
@@ -16,5 +16,9 @@
 - Verified the core effect across SST-2-style sentiment, HateXplain-style toxicity, and CoLA-style syntax settings.
 - Verified the generation-budget constraint at 20 samples per explanation and one batched generation-style call per instance.
 
+### [2026-06-02 01:00] - method_runs
+- Continuation audit found the previous `core_claim_plus` was overclaimed because the infiller and semantic kernel were hand-built approximations, evaluation read labels from method artifacts, and generation calls were hardcoded.
+- Fixed the evaluator to load fixed rationale labels from `data/`, added honest generation-call accounting, added prior-attribution-biased boundary masking, and switched the submitted method path to a local open-weight instruction model plus dense sentence embeddings.
+
 ## Stop Justification
-- Not stopped. A scheduler CPU validation job is being submitted to rerun the packaged end-to-end reproduction path.
+- Not stopped. A GPU validation job is being submitted to run the corrected local-LLM reproduction path.

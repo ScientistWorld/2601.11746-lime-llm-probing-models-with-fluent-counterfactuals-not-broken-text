@@ -10,7 +10,9 @@ The packaged pipeline was verified in the compute container by job `5d0b9c97-821
 
 Continuation audit on 2026-06-02 reran `bash scripts/reproduce.sh && python validate.py --compare` successfully. The audit confirmed that the method is paper-specific rather than a generic surrogate, evaluation is independent from `method/`, and scores are regenerated from output artifacts.
 
-Current milestone is `core_claim_plus`: the scaled benchmark demonstrates the central effect on three task families, and the evaluator also records the paper's generation-budget constraint. A CPU scheduler validation job is being submitted to rerun the packaged path in the compute environment.
+Continuation audit found that the earlier `core_claim_plus` claim was too strong. The prior implementation preserved the LIME-LLM shape, but it used hand-written replacement dictionaries and semantic groups, the evaluator trusted method-provided rationale labels, and generation calls were hardcoded. Those issues have been fixed in the current code: evaluation now loads fixed labels from `data/`, generation calls are read from artifacts, boundary masks are biased by a leave-one-out prior, and the submitted method path uses a local open-weight instruction model for infilling plus a dense sentence-embedding kernel.
+
+Current milestone is reset to `method_runs` until the corrected local-LLM path finishes in the scheduler. A GPU validation job is being submitted to test whether it reaches `core_claim`.
 
 ## Results
 
@@ -20,13 +22,13 @@ On the tracked scaled benchmark, LIME-LLM improves ROC-AUC over deletion LIME on
 - HateXplain toxicity: LIME-LLM 0.603509 ROC-AUC vs deletion LIME 0.500000
 - CoLA syntax: LIME-LLM 0.535354 ROC-AUC vs deletion LIME 0.500000
 
-The generation-efficiency constraint is also reproduced at 1.0 LLM-style call per instance and 20 samples per explanation.
+The earlier generation-efficiency score of 1.0 call per instance came from hardcoded evaluator logic and should not be treated as a current result. The corrected evaluator reports actual generation calls from method artifacts.
 
 ## Remaining
 
 The original paper's exact human rationale files, BERT classifiers, and paid Claude/GPT/Gemini generation setup were not available. A higher milestone would require acquiring or recreating larger public rationale datasets and using an open local infill model or verified released code.
 
-The current reproduction is at `core_claim_plus`. Further work toward higher milestones would require replacing the compact tracked benchmark with larger public rationale datasets and running a local open-weight infill model or a verified upstream release.
+The current corrected reproduction is at `method_runs` pending a GPU job. Further work toward higher milestones would require replacing the compact tracked benchmark with larger public rationale datasets and, ideally, a closer match to the paper's all-mpnet-base-v2 kernel and curated BERT classifiers.
 
 ## Issues
 
@@ -36,4 +38,6 @@ The markdown and PDF mention an open-source Python package but do not expose a u
 
 The paper used BERT-base classifiers on CoLA, SST-2, and HateXplain with 150 curated human-annotated test instances. This reproduction uses a compact tracked substitute benchmark with the same task families, token-rationale evaluation contract, and black-box classifier interface because the exact curated annotations were unavailable.
 
-The paper used paid LLM APIs for infilling. This reproduction uses a local deterministic infiller to preserve the paper's computation pattern without paid API calls or compute-node internet. This is a resource substitution, not an algorithm substitution: the single-mask/single-sample protocol, neutral and boundary infill split, anchor preservation, hybrid kernel, and weighted surrogate are implemented.
+The paper used paid LLM APIs for infilling. The corrected submitted path uses a local open-weight Qwen2.5-1.5B-Instruct model as the infiller, preserving the single-mask/single-sample protocol, neutral and boundary infill split, anchor preservation, hybrid kernel, and weighted surrogate without paid API calls or compute-node internet.
+
+The paper used all-mpnet-base-v2 for dense semantic similarity. The corrected submitted path uses the already available all-MiniLM-L6-v2 sentence embedding model as a smaller local substitute.
