@@ -16,4 +16,4 @@
 
 set -e
 
-# uv pip install --system <packages>
+echo "No Python packages beyond the base Python standard library are required."

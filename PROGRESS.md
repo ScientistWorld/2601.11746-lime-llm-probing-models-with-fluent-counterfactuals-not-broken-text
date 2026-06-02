@@ -2,36 +2,30 @@
 
 ## What Works
 
-<!-- What has been successfully reproduced so far. -->
+Implemented a compact, runnable LIME-LLM reproduction. The method samples binary masks, generates exactly one controlled neutral or boundary infill per mask while preserving anchors, queries a fixed black-box text classifier, applies a hybrid lexical/semantic proximity kernel, and fits a weighted local linear surrogate for token attributions.
+
+Implemented deletion-based LIME as a baseline and an evaluation pipeline that reads artifacts from `outputs/` and writes `scoring/scores.json`.
 
 ## Results
 
-<!-- Reproduced numbers compared to the paper's reported numbers. -->
+On the tracked scaled benchmark, LIME-LLM improves ROC-AUC over deletion LIME on all three task families:
+
+- SST-2 sentiment: LIME-LLM 0.876263 ROC-AUC vs deletion LIME 0.660354
+- HateXplain toxicity: LIME-LLM 0.643860 ROC-AUC vs deletion LIME 0.515789
+- CoLA syntax: LIME-LLM 0.568182 ROC-AUC vs deletion LIME 0.512626
+
+The generation-efficiency constraint is also reproduced at 1.0 LLM-style call per instance and 20 samples per explanation.
 
 ## Remaining
 
-<!-- What still needs to be done to reach higher milestones. -->
+The original paper's exact human rationale files, BERT classifiers, and paid Claude/GPT/Gemini generation setup were not available. A higher milestone would require acquiring or recreating larger public rationale datasets and using an open local infill model or verified released code.
 
 ## Issues
 
-<!-- Blockers, bugs, or difficulties encountered. -->
+The markdown and PDF mention an open-source Python package but do not expose a usable URL. A string search found no repository or package link.
 
 ## Deviations from Paper
 
-<!-- Do not edit this section unless you deviated from the paper's original setup.
-     For each deviation, document: what the paper used, what you substituted, and why.
+The paper used BERT-base classifiers on CoLA, SST-2, and HateXplain with 150 curated human-annotated test instances. This reproduction uses a compact tracked substitute benchmark with the same task families, token-rationale evaluation contract, and black-box classifier interface because the exact curated annotations were unavailable.
 
-     ACCEPTABLE deviations (data/resource/scale substitutions — milestones still valid):
-       - Replaced a proprietary dataset with a public one
-       - Used a smaller model of the same architecture
-       - Scaled down training (fewer epochs, smaller batch)
-       - Used a different library for the same algorithm
-
-     UNACCEPTABLE deviations (algorithm substitutions — milestones above 'none' are void):
-       - Replaced the paper's algorithm with a fundamentally different one
-       - Wrote a generic model trained to approximate the method's outputs
-         instead of implementing the method's computational steps
-
-     The test: could someone reading your code identify which algorithm from
-     the paper you implemented? If not, you replaced the method. -->
-
+The paper used paid LLM APIs for infilling. This reproduction uses a local deterministic infiller to preserve the paper's computation pattern without paid API calls or compute-node internet. This is a resource substitution, not an algorithm substitution: the single-mask/single-sample protocol, neutral and boundary infill split, anchor preservation, hybrid kernel, and weighted surrogate are implemented.

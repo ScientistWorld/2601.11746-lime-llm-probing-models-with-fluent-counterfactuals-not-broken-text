@@ -1,15 +1,19 @@
 # Evaluation
 
-How success is measured. Describe only the metrics, targets, and evaluation procedure — do NOT describe the paper's method or how they achieved these results. Think of this as a general evaluation protocal for other scientists trying to solve the same problem, where they should not see this paper's solution.
-
 ## Metrics
 
-<!-- What metrics are used? How are they computed? What does higher/lower mean? -->
+The primary metric is token-level ROC-AUC between attribution scores and binary rationale labels. Higher ROC-AUC means rationale tokens are ranked above non-rationale tokens more often.
+
+The secondary benefit metric is token-level PR-AUC. Higher PR-AUC rewards precise recovery of sparse rationale spans.
+
+The generation-budget constraint is measured by LLM API calls per instance and samples per explanation. Lower is better; methods should not improve rationale alignment only by spending many more generation calls.
 
 ## Baselines and Targets
 
-<!-- What performance levels exist as reference points? Include the paper's reported numbers as targets, and any standard baselines. A scientist agent should know what "good" looks like. -->
+Reference targets come from the paper's Table 2 for SST-2, HateXplain, and CoLA rationale alignment. The standard black-box baseline is deletion-based LIME. The paper also reports Partition SHAP, Integrated Gradients, and LLiMe as comparison points.
 
 ## Evaluation Protocol
 
-<!-- How should evaluation be run? What data split, what conditions? Any important details about how to compare fairly (e.g., fixed seeds, specific test sets, averaging over runs). -->
+Run the method to write explanation artifacts containing tokens, binary rationale labels, and attribution scores. Then run `bash scripts/evaluate.sh`, which reads those artifacts and writes `scoring/scores.json`. Evaluation code must not import method code.
+
+The paper evaluates 50 instances each from SST-2, HateXplain, and CoLA under a correctness filter. This reproduction uses a compact tracked substitute benchmark with the same task types and token-rationale scoring contract.

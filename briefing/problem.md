@@ -1,17 +1,13 @@
 # Problem Definition
 
-What problem does this paper address? Write this so that someone with no knowledge of the paper can understand what needs to be solved and how success is measured.
-
-Do NOT describe the paper's method or solution here — only the problem itself. Think about if a future scientist agent try to solve this problem from scratch without knowing what approach the paper took. If you leak the solution, you compromise the benchmark.
-
 ## Research Question
 
-<!-- What problem or challenge does this paper tackle? What gap in existing work does it address? -->
+How can a black-box text classifier be explained locally with token-level attributions that align with human rationales, while avoiding misleading evidence from unnatural perturbed inputs?
 
 ## Why It Matters
 
-<!-- Why is this problem important? What would a good solution enable? Make it short -->
+Text classifiers are often deployed for sentiment, moderation, and linguistic judgments where users need to know which words drove a decision. If the local evidence used to build explanations is unlike real text, the explanation can be unstable or unfaithful even when the model prediction is correct.
 
 ## Success Criteria
 
-<!-- What would a successful solution look like? What properties should it have? This is about the goal, not the paper's specific approach. Make it short -->
+A successful system assigns higher attribution scores to human-rationale tokens than to irrelevant tokens, works with black-box probability queries, and keeps the explanation process within a fixed generation/query budget.

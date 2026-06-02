@@ -1,0 +1,65 @@
+{
+  "experiments": {
+    "sst2_sentiment": {
+      "description": "SST-2 sentiment rationale alignment from Table 2.",
+      "weight": 0.3,
+      "primary_metric": "roc_auc",
+      "metrics": {
+        "roc_auc": {"higher_is_better": true, "coefficient": 1.0},
+        "pr_auc": {"higher_is_better": true, "coefficient": 0.4}
+      },
+      "results": {
+        "lime_standard": {"type": "baseline", "roc_auc": 0.510, "pr_auc": 0.366},
+        "partition_shap": {"type": "baseline", "roc_auc": 0.529, "pr_auc": 0.455},
+        "integrated_gradients": {"type": "baseline", "roc_auc": 0.665, "pr_auc": 0.483},
+        "llime_generative": {"type": "baseline", "roc_auc": 0.439, "pr_auc": 0.299},
+        "lime_llm": {"type": "proposed", "roc_auc": 0.681, "pr_auc": 0.425}
+      }
+    },
+    "hatexplain_toxicity": {
+      "description": "HateXplain toxicity rationale alignment from Table 2.",
+      "weight": 0.3,
+      "primary_metric": "roc_auc",
+      "metrics": {
+        "roc_auc": {"higher_is_better": true, "coefficient": 1.0},
+        "pr_auc": {"higher_is_better": true, "coefficient": 0.4}
+      },
+      "results": {
+        "lime_standard": {"type": "baseline", "roc_auc": 0.336, "pr_auc": 0.234},
+        "partition_shap": {"type": "baseline", "roc_auc": 0.521, "pr_auc": 0.415},
+        "integrated_gradients": {"type": "baseline", "roc_auc": 0.579, "pr_auc": 0.491},
+        "llime_generative": {"type": "baseline", "roc_auc": 0.480, "pr_auc": 0.312},
+        "lime_llm": {"type": "proposed", "roc_auc": 0.627, "pr_auc": 0.485}
+      }
+    },
+    "cola_syntax": {
+      "description": "CoLA unacceptable-sentence rationale alignment from Table 2.",
+      "weight": 0.3,
+      "primary_metric": "roc_auc",
+      "metrics": {
+        "roc_auc": {"higher_is_better": true, "coefficient": 1.0},
+        "pr_auc": {"higher_is_better": true, "coefficient": 0.4}
+      },
+      "results": {
+        "lime_standard": {"type": "baseline", "roc_auc": 0.255, "pr_auc": 0.210},
+        "partition_shap": {"type": "baseline", "roc_auc": 0.544, "pr_auc": 0.393},
+        "integrated_gradients": {"type": "baseline", "roc_auc": 0.540, "pr_auc": 0.402},
+        "llime_generative": {"type": "baseline", "roc_auc": 0.391, "pr_auc": 0.261},
+        "lime_llm": {"type": "proposed", "roc_auc": 0.598, "pr_auc": 0.457}
+      }
+    },
+    "generation_efficiency": {
+      "description": "Generation-budget constraint from Table 6.",
+      "weight": 0.1,
+      "primary_metric": "llm_api_calls_per_instance",
+      "metrics": {
+        "llm_api_calls_per_instance": {"higher_is_better": false, "coefficient": -0.6},
+        "samples_per_explanation": {"higher_is_better": false, "coefficient": -0.2}
+      },
+      "results": {
+        "llime_generative": {"type": "baseline", "llm_api_calls_per_instance": 23.666667, "samples_per_explanation": 23.666667},
+        "lime_llm": {"type": "proposed", "llm_api_calls_per_instance": 1.0, "samples_per_explanation": 20.0}
+      }
+    }
+  }
+}

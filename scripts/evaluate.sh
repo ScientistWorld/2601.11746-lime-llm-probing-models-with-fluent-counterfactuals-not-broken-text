@@ -15,16 +15,17 @@
 # This file is read by the system for automated comparison.
 #
 # Example usage:
-#   ./evaluate.sh <method_and_run_name>                             # evaluate with defaults
-#   ./evaluate.sh <method_and_run_name> checkpoints/epoch_10.pt     # evaluate a specific checkpoint
+#   bash scripts/evaluate.sh
 #
 # Called from run.sh after training, or independently.
 
-set -e
+set -euo pipefail
 
 cd /home/user
 
 mkdir -p scoring
 
-# TODO: implement evaluation using code in eval/
-# Must write scoring/scores.json at the end
+python -m eval.evaluate_explanations \
+  --lime-llm "${LIME_LLM_OUTPUT:-outputs/lime_llm/explanations.json}" \
+  --lime "${LIME_OUTPUT:-outputs/lime_deletion/explanations.json}" \
+  --output scoring/scores.json

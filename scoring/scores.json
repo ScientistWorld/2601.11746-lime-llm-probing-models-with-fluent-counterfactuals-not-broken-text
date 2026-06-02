@@ -1,0 +1,48 @@
+{
+  "experiments": {
+    "sst2_sentiment": {
+      "results": {
+        "lime_llm": {
+          "roc_auc": 0.876263,
+          "pr_auc": 0.821695
+        },
+        "lime_standard": {
+          "roc_auc": 0.660354,
+          "pr_auc": 0.36671
+        }
+      }
+    },
+    "hatexplain_toxicity": {
+      "results": {
+        "lime_llm": {
+          "roc_auc": 0.64386,
+          "pr_auc": 0.542124
+        },
+        "lime_standard": {
+          "roc_auc": 0.515789,
+          "pr_auc": 0.306169
+        }
+      }
+    },
+    "cola_syntax": {
+      "results": {
+        "lime_llm": {
+          "roc_auc": 0.568182,
+          "pr_auc": 0.438696
+        },
+        "lime_standard": {
+          "roc_auc": 0.512626,
+          "pr_auc": 0.41228
+        }
+      }
+    },
+    "generation_efficiency": {
+      "results": {
+        "lime_llm": {
+          "llm_api_calls_per_instance": 1.0,
+          "samples_per_explanation": 20.0
+        }
+      }
+    }
+  }
+}

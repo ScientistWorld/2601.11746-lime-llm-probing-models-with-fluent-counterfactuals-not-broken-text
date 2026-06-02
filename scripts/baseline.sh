@@ -11,10 +11,14 @@
 # You can decide what this baseline script should do yourself.
 #
 # Usage:
-#   bash scripts/baseline.sh <name>
+#   bash scripts/baseline.sh
 
-set -e
+set -euo pipefail
 
 cd /home/user
 
-# TODO: run baseline
+mkdir -p outputs/lime_deletion
+python -m baseline.lime_deletion \
+  --output outputs/lime_deletion/explanations.json \
+  --samples "${LIME_SAMPLES:-80}" \
+  --seed "${SEED:-7}"
