@@ -8,6 +8,7 @@
         "roc_auc": {"higher_is_better": true, "coefficient": 1.0, "description": "Ranks human-rationale tokens above non-rationale tokens across the sentiment slice."},
         "pr_auc": {"higher_is_better": true, "coefficient": 0.4, "description": "Rewards high precision when the method concentrates sentiment evidence near the top of the ranking."},
         "topk_rationale_recall": {"higher_is_better": true, "coefficient": 0.5, "description": "Checks whether the top-k attributed tokens recover the actual rationale tokens, where k is the rationale count."},
+        "rationale_ndcg": {"higher_is_better": true, "coefficient": 0.35, "description": "Rewards ranking human-rationale tokens early throughout the attribution list, reducing ties when exact top-k recovery is coarse."},
         "distractor_attribution_mass": {"higher_is_better": false, "coefficient": -0.3, "description": "Penalizes positive attribution mass assigned to sentiment tokens outside the human rationale."}
       },
       "results": {
@@ -26,6 +27,7 @@
         "roc_auc": {"higher_is_better": true, "coefficient": 1.0, "description": "Ranks human-rationale tokens above non-rationale tokens across the toxicity slice."},
         "pr_auc": {"higher_is_better": true, "coefficient": 0.4, "description": "Rewards precise concentration on moderation-relevant evidence near the top of the attribution ranking."},
         "topk_rationale_recall": {"higher_is_better": true, "coefficient": 0.5, "description": "Checks whether the top-k attributed tokens recover the actual rationale tokens, where k is the rationale count."},
+        "rationale_ndcg": {"higher_is_better": true, "coefficient": 0.35, "description": "Rewards ranking human-rationale tokens early throughout the attribution list, reducing ties when exact top-k recovery is coarse."},
         "distractor_attribution_mass": {"higher_is_better": false, "coefficient": -0.3, "description": "Penalizes positive attribution mass assigned to non-rationale toxicity distractors."}
       },
       "results": {
@@ -44,6 +46,7 @@
         "roc_auc": {"higher_is_better": true, "coefficient": 1.0, "description": "Ranks human-rationale tokens above non-rationale tokens across the syntax slice."},
         "pr_auc": {"higher_is_better": true, "coefficient": 0.4, "description": "Rewards precise concentration on local grammatical evidence near the top of the attribution ranking."},
         "topk_rationale_recall": {"higher_is_better": true, "coefficient": 0.5, "description": "Checks whether the top-k attributed tokens recover the actual grammar-error rationale tokens, where k is the rationale count."},
+        "rationale_ndcg": {"higher_is_better": true, "coefficient": 0.35, "description": "Rewards ranking grammar-error rationale tokens early throughout the attribution list, reducing ties when exact top-k recovery is coarse."},
         "distractor_attribution_mass": {"higher_is_better": false, "coefficient": -0.3, "description": "Penalizes positive attribution mass assigned to syntactic non-rationale tokens."}
       },
       "results": {
@@ -74,6 +77,7 @@
       "metrics": {
         "mean_roc_auc": {"higher_is_better": true, "coefficient": 1.0, "description": "Averages rationale-token ROC-AUC across the three kernel-ablation datasets."},
         "mean_topk_rationale_recall": {"higher_is_better": true, "coefficient": 0.4, "description": "Checks whether kernel variants recover rationale tokens near the top of the attribution ranking across datasets."},
+        "mean_rationale_ndcg": {"higher_is_better": true, "coefficient": 0.3, "description": "Averages rank-sensitive rationale nDCG across datasets so kernel variants are compared beyond exact top-k hits."},
         "sst2_roc_auc": {"higher_is_better": true, "coefficient": 0.2, "description": "Sentiment-slice ROC-AUC for the locality-kernel ablation."},
         "hatexplain_roc_auc": {"higher_is_better": true, "coefficient": 0.2, "description": "Toxicity-slice ROC-AUC for the locality-kernel ablation."},
         "cola_roc_auc": {"higher_is_better": true, "coefficient": 0.2, "description": "Syntax-slice ROC-AUC for the locality-kernel ablation."}

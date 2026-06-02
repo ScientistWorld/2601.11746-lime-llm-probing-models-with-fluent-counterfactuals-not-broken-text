@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 from collections import defaultdict
 from pathlib import Path
@@ -115,6 +116,19 @@ def topk_rationale_recall(labels: list[int], scores: list[float]) -> float:
     return recovered / positive_count
 
 
+def rationale_ndcg(labels: list[int], scores: list[float]) -> float:
+    positive_count = sum(labels)
+    if positive_count == 0:
+        return 0.0
+    order = sorted(range(len(scores)), key=lambda i: scores[i], reverse=True)
+    dcg = 0.0
+    for rank, idx in enumerate(order, start=1):
+        if labels[idx]:
+            dcg += 1.0 / math.log2(rank + 1)
+    ideal = sum(1.0 / math.log2(rank + 1) for rank in range(1, positive_count + 1))
+    return dcg / ideal
+
+
 def distractor_mass(labels: list[int], scores: list[float]) -> float:
     positive_scores = [max(float(score), 0.0) for score in scores]
     total_mass = sum(positive_scores)
@@ -182,6 +196,7 @@ def evaluate_file(path: Path) -> tuple[dict[str, dict[str, float]], dict[str, fl
             "roc_auc": round(roc_auc(values["labels"], values["scores"]), 6),
             "pr_auc": round(pr_auc(values["labels"], values["scores"]), 6),
             "topk_rationale_recall": round(topk_rationale_recall(values["labels"], values["scores"]), 6),
+            "rationale_ndcg": round(rationale_ndcg(values["labels"], values["scores"]), 6),
             "distractor_attribution_mass": round(distractor_mass(values["labels"], values["scores"]), 6),
         }
         for dataset, values in grouped.items()
@@ -219,6 +234,13 @@ def kernel_ablation_result(metrics_by_dataset: dict[str, dict[str, float]]) -> d
     ]
     if recall_values:
         result["mean_topk_rationale_recall"] = round(sum(recall_values) / len(recall_values), 6)
+    ndcg_values = [
+        metrics_by_dataset[dataset]["rationale_ndcg"]
+        for dataset in datasets
+        if dataset in metrics_by_dataset
+    ]
+    if ndcg_values:
+        result["mean_rationale_ndcg"] = round(sum(ndcg_values) / len(ndcg_values), 6)
     return result
 
 

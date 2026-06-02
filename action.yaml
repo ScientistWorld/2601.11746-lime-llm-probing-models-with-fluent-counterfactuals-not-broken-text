@@ -3,4 +3,4 @@ action: submit
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Run scripts/evaluate_train.sh and scripts/evaluate_test.sh over existing explanation artifacts; populate split score files."
+notes: "Re-run split scoring after adding rationale_ndcg to reduce top-k tie saturation on the held-out slice."
