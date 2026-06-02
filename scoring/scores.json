@@ -3,8 +3,8 @@
     "sst2_sentiment": {
       "results": {
         "lime_llm": {
-          "roc_auc": 0.44697,
-          "pr_auc": 0.250045
+          "roc_auc": 0.704545,
+          "pr_auc": 0.424264
         },
         "lime_standard": {
           "roc_auc": 0.492424,
@@ -31,8 +31,8 @@
     "kernel_ablation": {
       "results": {
         "lime_llm_hybrid": {
-          "sst2_roc_auc": 0.44697,
-          "mean_roc_auc": 0.44697
+          "sst2_roc_auc": 0.704545,
+          "mean_roc_auc": 0.704545
         }
       }
     },
