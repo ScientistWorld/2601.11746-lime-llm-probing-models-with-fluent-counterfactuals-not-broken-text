@@ -1,9 +1,6 @@
-# This iteration writes files only — do NOT submit compute jobs.
-# Once you set action to 'done', STOP immediately.
-# Do NOT sleep, poll, or wait. The system reads this file
-# only after your turn ends.
-action: done
+# Run the train/test evaluation split on the compute node.
+action: submit
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Improvements: added top-k rationale recall, distractor attribution mass, kernel top-k recall, score slice markers, and required metric descriptions. Notes: small split and all-label data exposure documented in DESIGN_NOTES.md."
+notes: "Run scripts/evaluate_train.sh and scripts/evaluate_test.sh over existing explanation artifacts; populate split score files."
