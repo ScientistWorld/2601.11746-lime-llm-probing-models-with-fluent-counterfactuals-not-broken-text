@@ -31,11 +31,11 @@
 
 ## Data
 - [x] Dataset defined in tracked `data/`
-- [x] No pretrained models required
+- [x] Local Qwen and MiniLM model fetches defined in `scripts/download.sh`
 
 ## Milestones
 - [x] `method_runs`
-- [ ] `core_claim`
+- [x] `core_claim`
 - [ ] `core_claim_plus`
 - [ ] `secondary_claims`
 - [ ] `majority`

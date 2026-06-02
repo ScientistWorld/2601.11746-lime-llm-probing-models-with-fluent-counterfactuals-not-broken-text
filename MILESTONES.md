@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: method_runs**
+**Current: core_claim**
 
 ## Progress Log
 
@@ -32,5 +32,9 @@
 - Reviewed completed GPU job `d3fe481f-a4a`; generation efficiency now matches the paper constraint at 1.0 generation calls and 20 samples per instance, but SST-2 ROC-AUC was still below deletion LIME at 0.446970 vs 0.492424.
 - Fixed the next failure mode by treating punctuation as fixed anchors rather than mutable explanation features and by removing copyable example replacement words from the local-LLM prompt.
 
+### [2026-06-02 01:44] - core_claim
+- Reviewed completed GPU job `a83d4bb9-9fb`; the corrected local-Qwen LIME-LLM run beat deletion LIME on SST-2 rationale ROC-AUC, 0.704545 vs 0.492424.
+- Verified the generation-budget constraint in the same evaluated artifact: 1.0 local generation call per explained instance and 20 samples per explanation.
+
 ## Stop Justification
-- Not stopped. A GPU validation job is being submitted to run the corrected local-LLM reproduction path.
+- Not stopped. A full reproduction job is being submitted to expand beyond the SST-2 core-claim run.
