@@ -42,4 +42,4 @@
 - Ran the kernel ablation suite. Hybrid, BoW-only, and embedding-only kernels all produced strong rationale alignment, but the scaled benchmark did not reproduce the paper's exact hybrid-best ordering, so this is recorded as `core_claim_plus` rather than a higher milestone.
 
 ## Stop Justification
-- Stopped at `core_claim_plus`: the reusable environment now demonstrates the central claim across all tracked task families, includes the generation-efficiency constraint, and scores the kernel ablation. Higher milestones would require larger public rationale sets or closer access to the paper's exact curated annotations, classifiers, and paid-LLM infilling setup.
+- Completed at milestone `core_claim_plus`.
