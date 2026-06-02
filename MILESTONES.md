@@ -20,5 +20,9 @@
 - Continuation audit found the previous `core_claim_plus` was overclaimed because the infiller and semantic kernel were hand-built approximations, evaluation read labels from method artifacts, and generation calls were hardcoded.
 - Fixed the evaluator to load fixed rationale labels from `data/`, added honest generation-call accounting, added prior-attribution-biased boundary masking, and switched the submitted method path to a local open-weight instruction model plus dense sentence embeddings.
 
+### [2026-06-02 01:13] - method_runs
+- Reviewed failed GPU job `c043c567-2a8`; the local Qwen infiller and MiniLM embedding model loaded, but generation crashed because the chat-template batch was passed positionally to `model.generate`.
+- Fixed the local-LLM generation wrapper and prepared a focused SST-2 real-infiller validation job before rerunning the full reproduction matrix.
+
 ## Stop Justification
 - Not stopped. A GPU validation job is being submitted to run the corrected local-LLM reproduction path.

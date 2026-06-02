@@ -149,21 +149,27 @@ class LocalLLMInfiller:
             "Return exactly one replacement token or short phrase for each slot, separated only by ' | '. "
             "Do not repeat preserved anchor words unless they fill a mask. Do not add explanations."
         )
-        if hasattr(self.tokenizer, "apply_chat_template"):
+        if getattr(self.tokenizer, "chat_template", None):
             messages = [{"role": "user", "content": prompt}]
-            encoded = self.tokenizer.apply_chat_template(messages, add_generation_prompt=True, return_tensors="pt")
+            rendered_prompt = self.tokenizer.apply_chat_template(
+                messages,
+                add_generation_prompt=True,
+                tokenize=False,
+            )
         else:
-            encoded = self.tokenizer(prompt, return_tensors="pt").input_ids
-        encoded = encoded.to(self.model.device)
+            rendered_prompt = prompt
+        encoded = self.tokenizer(rendered_prompt, return_tensors="pt")
+        encoded = {key: value.to(self.model.device) for key, value in encoded.items()}
+        prompt_tokens = encoded["input_ids"].shape[-1]
         with self.torch.no_grad():
             output = self.model.generate(
-                encoded,
+                **encoded,
                 max_new_tokens=self.max_new_tokens,
                 do_sample=False,
-                pad_token_id=self.tokenizer.eos_token_id,
+                pad_token_id=self.tokenizer.pad_token_id or self.tokenizer.eos_token_id,
             )
         self.generation_calls += 1
-        decoded = self.tokenizer.decode(output[0, encoded.shape[-1]:], skip_special_tokens=True)
+        decoded = self.tokenizer.decode(output[0, prompt_tokens:], skip_special_tokens=True)
         replacements = _parse_replacements(decoded, len(missing))
         new_tokens = []
         repl_i = 0

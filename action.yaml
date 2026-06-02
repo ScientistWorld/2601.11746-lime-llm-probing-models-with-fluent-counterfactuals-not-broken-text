@@ -3,6 +3,6 @@
 # only after your turn ends. Sleeping blocks the entire pipeline.
 action: submit
 gpus: 1
-test: false
+test: true
 milestone: method_runs
-notes: "GPU validation for corrected LIME-LLM path: run local Qwen infilling, dense embedding kernel, deletion baseline, kernel ablations, and validate.py --compare."
+notes: "Focused GPU smoke/core validation after fixing local Qwen generation: run deletion baseline, SST-2 LIME-LLM with hybrid kernel, evaluate, and compare."
