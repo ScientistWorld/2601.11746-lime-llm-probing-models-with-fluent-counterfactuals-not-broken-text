@@ -1,8 +1,8 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: submit
-gpus: 1
+action: done
+gpus: 0
 test: false
-milestone: core_claim
-notes: "Full expansion run after reaching core_claim: run scripts/reproduce.sh across all tracked datasets plus kernel ablations, then validate and compare."
+milestone: core_claim_plus
+notes: "Full tracked reproduction completed: LIME-LLM beats deletion LIME across SST-2, HateXplain, and CoLA, generation efficiency matches the paper constraint, and kernel ablations are scored."

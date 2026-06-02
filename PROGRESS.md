@@ -20,20 +20,25 @@ Scheduler job `d3fe481f-a4a` completed and fixed the generation-budget constrain
 
 Scheduler job `a83d4bb9-9fb` reached `core_claim`. On the focused SST-2 run, local-Qwen LIME-LLM scored ROC-AUC 0.704545 and PR-AUC 0.424264, beating deletion LIME at ROC-AUC 0.492424 and PR-AUC 0.273551. The same artifact reports the paper's generation-budget constraint: 1.0 generation call per instance and 20 samples per explanation.
 
+Scheduler job `3fd0a4df-046` reached `core_claim_plus`. The packaged full reproduction path completed with deletion LIME, LIME-LLM on all tracked task families, BoW and embedding kernel ablations, evaluation, and `validate.py --compare`. LIME-LLM beat deletion LIME on SST-2, HateXplain, and CoLA, while preserving the generation-budget constraint.
+
 ## Results
 
-Current verified local-Qwen results on the tracked scaled benchmark:
+Current verified local-Qwen results on the tracked scaled benchmark from job `3fd0a4df-046`:
 
-- SST-2 sentiment: LIME-LLM 0.704545 ROC-AUC and 0.424264 PR-AUC vs deletion LIME 0.492424 ROC-AUC and 0.273551 PR-AUC.
+- SST-2 sentiment: LIME-LLM 0.705808 ROC-AUC and 0.418967 PR-AUC vs deletion LIME 0.492424 ROC-AUC and 0.273551 PR-AUC.
+- HateXplain toxicity: LIME-LLM 0.642105 ROC-AUC and 0.332723 PR-AUC vs deletion LIME 0.500000 ROC-AUC and 0.316969 PR-AUC.
+- CoLA syntax: LIME-LLM 0.696970 ROC-AUC and 0.627585 PR-AUC vs deletion LIME 0.500000 ROC-AUC and 0.318104 PR-AUC.
 - Generation efficiency: LIME-LLM uses 1.0 actual local generation call per instance and 20 samples per explanation.
+- Kernel ablation: hybrid mean ROC-AUC 0.681628, BoW-only mean ROC-AUC 0.688012, and embedding-only mean ROC-AUC 0.683524.
 
 Earlier deterministic or malformed-parser scores should not be treated as current results. The corrected evaluator reports actual generation calls from method artifacts and loads fixed rationale labels from `data/`.
 
 ## Remaining
 
-The original paper's exact human rationale files, BERT classifiers, and paid Claude/GPT/Gemini generation setup were not available. Higher milestones require running the corrected local-Qwen implementation across the remaining tracked task families and kernel ablations, then ideally replacing the compact tracked benchmark with larger public rationale datasets and a closer match to the paper's all-mpnet-base-v2 kernel and curated BERT classifiers.
+The original paper's exact human rationale files, BERT classifiers, and paid Claude/GPT/Gemini generation setup were not available. Higher milestones would require replacing the compact tracked benchmark with larger public rationale datasets and a closer match to the paper's all-mpnet-base-v2 kernel and curated BERT classifiers.
 
-The next submitted job runs the packaged full reproduction path: deletion baseline, LIME-LLM on all tracked datasets, BoW and embedding kernel ablations, evaluation, and `validate.py --compare`.
+The scaled kernel ablation does not reproduce the paper's exact hybrid-best ordering: all three kernels are close, and BoW-only has the highest mean ROC-AUC in this compact setting. The ablation is still scored for future agents, but the milestone is kept at `core_claim_plus` rather than `secondary_claims`.
 
 ## Issues
 
@@ -46,6 +51,8 @@ Job `4032e32a-30c` exposed a method-quality failure rather than an execution fai
 Job `d3fe481f-a4a` showed a partial fix: generation accounting was correct, but the benefit side remained below baseline.
 
 Job `a83d4bb9-9fb` restored `core_claim` on SST-2 with the corrected word-level mask space and cleaned local-LLM prompt.
+
+Job `3fd0a4df-046` completed the full tracked reproduction suite and restored the core claim across all tracked task families. The scheduler log files were not visible at their reported scratch paths from this workspace, so the result was reviewed through the durable artifacts: `scoring/scores.json` and `python validate.py --compare`.
 
 ## Deviations from Paper
 

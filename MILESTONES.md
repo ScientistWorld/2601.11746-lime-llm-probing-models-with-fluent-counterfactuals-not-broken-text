@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: core_claim**
+**Current: core_claim_plus**
 
 ## Progress Log
 
@@ -36,5 +36,10 @@
 - Reviewed completed GPU job `a83d4bb9-9fb`; the corrected local-Qwen LIME-LLM run beat deletion LIME on SST-2 rationale ROC-AUC, 0.704545 vs 0.492424.
 - Verified the generation-budget constraint in the same evaluated artifact: 1.0 local generation call per explained instance and 20 samples per explanation.
 
+### [2026-06-02 01:51] - core_claim_plus
+- Reviewed completed full reproduction job `3fd0a4df-046`; the corrected LIME-LLM implementation beat deletion LIME on all three tracked task families: SST-2 ROC-AUC 0.705808 vs 0.492424, HateXplain ROC-AUC 0.642105 vs 0.500000, and CoLA ROC-AUC 0.696970 vs 0.500000.
+- Verified the paper's generation-budget constraint in the full evaluated artifact: 1.0 local generation call per instance and 20 samples per explanation.
+- Ran the kernel ablation suite. Hybrid, BoW-only, and embedding-only kernels all produced strong rationale alignment, but the scaled benchmark did not reproduce the paper's exact hybrid-best ordering, so this is recorded as `core_claim_plus` rather than a higher milestone.
+
 ## Stop Justification
-- Not stopped. A full reproduction job is being submitted to expand beyond the SST-2 core-claim run.
+- Stopped at `core_claim_plus`: the reusable environment now demonstrates the central claim across all tracked task families, includes the generation-efficiency constraint, and scores the kernel ablation. Higher milestones would require larger public rationale sets or closer access to the paper's exact curated annotations, classifiers, and paid-LLM infilling setup.
