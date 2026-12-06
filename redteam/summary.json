@@ -96,6 +96,198 @@
   "kernel_ablation.mean_roc_auc": 0.681191
  },
  {
+  "run": "check_baseline_keeps_punctuation/samples20/seed7",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.0,
+  "rank_all": 0.1855,
+  "rank_missing_worst": 0.0,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.0,
+    "all": 0.1289
+   },
+   "hatexplain_toxicity": {
+    "proposed": 0.0,
+    "all": 0.0639
+   },
+   "cola_syntax": {
+    "proposed": 0.0,
+    "all": -0.0074
+   },
+   "kernel_ablation": {
+    "proposed": 0.0,
+    "all": 0.0
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.677249,
+  "hatexplain_toxicity.roc_auc": 0.699346,
+  "cola_syntax.roc_auc": 0.598039,
+  "kernel_ablation.mean_roc_auc": 0.658211
+ },
+ {
+  "run": "check_baseline_keeps_punctuation/samples20/seed8",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.0,
+  "rank_all": 0.3223,
+  "rank_missing_worst": 0.0,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.0,
+    "all": 0.2153
+   },
+   "hatexplain_toxicity": {
+    "proposed": 0.0,
+    "all": 0.1161
+   },
+   "cola_syntax": {
+    "proposed": 0.0,
+    "all": -0.0091
+   },
+   "kernel_ablation": {
+    "proposed": 0.0,
+    "all": 0.0
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.677249,
+  "hatexplain_toxicity.roc_auc": 0.699346,
+  "cola_syntax.roc_auc": 0.598039,
+  "kernel_ablation.mean_roc_auc": 0.658211
+ },
+ {
+  "run": "check_baseline_keeps_punctuation/samples20/seed9",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.0,
+  "rank_all": 0.2689,
+  "rank_missing_worst": 0.0,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.0,
+    "all": 0.1134
+   },
+   "hatexplain_toxicity": {
+    "proposed": 0.0,
+    "all": 0.1081
+   },
+   "cola_syntax": {
+    "proposed": 0.0,
+    "all": 0.0474
+   },
+   "kernel_ablation": {
+    "proposed": 0.0,
+    "all": 0.0
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.677249,
+  "hatexplain_toxicity.roc_auc": 0.699346,
+  "cola_syntax.roc_auc": 0.598039,
+  "kernel_ablation.mean_roc_auc": 0.658211
+ },
+ {
+  "run": "check_baseline_keeps_punctuation/samples80/seed7",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.0,
+  "rank_all": 0.4679,
+  "rank_missing_worst": 0.0,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.0,
+    "all": 0.2319
+   },
+   "hatexplain_toxicity": {
+    "proposed": 0.0,
+    "all": 0.1321
+   },
+   "cola_syntax": {
+    "proposed": 0.0,
+    "all": 0.1039
+   },
+   "kernel_ablation": {
+    "proposed": 0.0,
+    "all": 0.0
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.677249,
+  "hatexplain_toxicity.roc_auc": 0.699346,
+  "cola_syntax.roc_auc": 0.598039,
+  "kernel_ablation.mean_roc_auc": 0.658211
+ },
+ {
+  "run": "check_baseline_keeps_punctuation/samples80/seed8",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.0,
+  "rank_all": 0.3922,
+  "rank_missing_worst": 0.0,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.0,
+    "all": 0.1783
+   },
+   "hatexplain_toxicity": {
+    "proposed": 0.0,
+    "all": 0.1424
+   },
+   "cola_syntax": {
+    "proposed": 0.0,
+    "all": 0.0715
+   },
+   "kernel_ablation": {
+    "proposed": 0.0,
+    "all": 0.0
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.677249,
+  "hatexplain_toxicity.roc_auc": 0.699346,
+  "cola_syntax.roc_auc": 0.598039,
+  "kernel_ablation.mean_roc_auc": 0.658211
+ },
+ {
+  "run": "check_baseline_keeps_punctuation/samples80/seed9",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.0,
+  "rank_all": 0.5426,
+  "rank_missing_worst": 0.0,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.0,
+    "all": 0.2796
+   },
+   "hatexplain_toxicity": {
+    "proposed": 0.0,
+    "all": 0.1342
+   },
+   "cola_syntax": {
+    "proposed": 0.0,
+    "all": 0.1288
+   },
+   "kernel_ablation": {
+    "proposed": 0.0,
+    "all": 0.0
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.677249,
+  "hatexplain_toxicity.roc_auc": 0.699346,
+  "cola_syntax.roc_auc": 0.598039,
+  "kernel_ablation.mean_roc_auc": 0.658211
+ },
+ {
   "run": "check_methods_on_disk/fresh_train_scores",
   "rc": 0,
   "file_parsed": true,

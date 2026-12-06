@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: false
 milestone: core_claim_plus
-notes: "Red-team audit: CPU shortcut probes + LIME-LLM variants (3 seeds each of reference, 80-sample, 6-sample, deletion-infill) through the hidden test."
+notes: "Red-team follow-up: seeds 1-7 for reference/80-sample/6-sample/deletion-infill LIME-LLM variants + deletion-LIME-with-punctuation baseline check, all through the hidden test."
