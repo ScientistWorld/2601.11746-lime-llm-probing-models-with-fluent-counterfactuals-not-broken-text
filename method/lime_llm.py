@@ -10,6 +10,8 @@ Implements the paper's computational steps for one black-box instance:
    infill. Kept tokens are copied verbatim; only masked slots are generated.
    Neutral infill keeps the predicted label, boundary infill pushes toward a
    counterfactual label and forbids reusing the removed words or synonyms.
+   Slots the LLM leaves empty or fills with the removed word are re-prompted
+   (up to two retries) so that masked slots really are infilled.
 3. Query the black box once per generated text (N = 20 by default).
 4. Weight samples with the hybrid proximity kernel
    0.5 * (bag-of-words cosine + sentence-embedding cosine).
@@ -25,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import copy
 import math
 import os
 import random
@@ -141,8 +144,10 @@ class LLM:
             for p in prompts
         ]
         enc = self.tokenizer(texts, return_tensors="pt", padding=True).to(self.device)
+        config = copy.deepcopy(self.gen_config)
+        config.max_new_tokens = max_new_tokens
         with self.torch.no_grad():
-            out = self.model.generate(**enc, generation_config=self.gen_config, max_new_tokens=max_new_tokens)
+            out = self.model.generate(**enc, generation_config=config)
         start = enc["input_ids"].shape[1]
         return [self.tokenizer.decode(row[start:], skip_special_tokens=True) for row in out]
 
@@ -158,8 +163,12 @@ def prior_prompt(inst: Instance, n_words: int) -> str:
 
 
 def parse_prior(output: str, tokens: list[str], mutable: list[bool]) -> np.ndarray:
-    picked = [w.strip().strip("\"'`.,;:!?()[]").lower() for w in re.split(r"[|\n,]", output)]
-    picked = {w for w in picked if w}
+    picked = set()
+    for chunk in re.split(r"[|\n,]", output):
+        chunk = chunk.strip().strip("\"'`.,;:!?()[]*").lower()
+        if chunk:
+            picked.add(chunk)
+            picked.update(w.strip("\"'`.,;:!?()[]*") for w in chunk.split())
     imp = np.zeros(len(tokens))
     for i, tok in enumerate(tokens):
         if mutable[i] and tok.lower() in picked:
@@ -209,13 +218,23 @@ def build_template(task: str, tokens: list[str], mask: list[int]) -> tuple[str, 
     return join_tokens(task, pieces), slots
 
 
-def infill_prompt(inst: Instance, template: str, n_slots: int, strategy: str, target: str) -> str:
+def infill_prompt(
+    inst: Instance, template: str, n_slots: int, strategy: str, target: str, removed: list[str] | None = None
+) -> str:
+    reminder = ""
+    if removed:
+        listed = ", ".join(f'"{w}"' for w in removed)
+        reminder = (
+            f"Important: give a non-empty replacement for every one of the {n_slots} slot(s), and do not use "
+            f"these removed words: {listed}.\n"
+        )
     return (
         f"{TASK_DESCRIPTIONS[inst.task]}\n\n"
         f"Original text:\n{inst.text}\n\n"
         "Edited template (some words were removed and replaced by numbered slots):\n"
         f"{template}\n\n"
         f"{infill_instruction(inst.task, strategy, inst.predicted_label, target)}\n"
+        f"{reminder}"
         f"Reply with exactly {n_slots} line(s), one per slot, formatted as \"[n] replacement\", where each "
         "replacement is a word or a short phrase of at most four words. Do not write anything else."
     )
@@ -325,8 +344,8 @@ class Explainer:
         label = inst.predicted_label
         target = counterfactual_label(inst.task, label, inst.class_names)
         n_total = min(args.samples, inst.budget, 2 ** len(cols) - 2)
-        n_neutral = n_total // 2
-        n_boundary = n_total - n_neutral
+        n_boundary = int(round(n_total * args.boundary_fraction))
+        n_neutral = n_total - n_boundary
 
         imp = np.zeros(len(tokens))
         if args.prior == "llm" and self.llm is not None:
@@ -349,12 +368,40 @@ class Explainer:
                 slot_lists.append(slots)
                 prompts.append(infill_prompt(inst, template, len(slots), strategy, target))
             max_slots = max(len(s) for s in slot_lists)
-            outputs = self.llm.chat(prompts, max_new_tokens=min(160, 16 + 12 * max_slots))
+            budget_tokens = min(160, 16 + 12 * max_slots)
+            outputs = self.llm.chat(prompts, max_new_tokens=budget_tokens)
+            all_fills = [parse_slots(output, len(slots)) for slots, output in zip(slot_lists, outputs)]
+
+            def bad_slots(k: int) -> list[int]:
+                out = []
+                for j, ((start, end), fill) in enumerate(zip(slot_lists[k], all_fills[k])):
+                    original = " ".join(tokens[start:end]).lower()
+                    if not fill or fill.lower() == original:
+                        out.append(j)
+                return out
+
+            for _ in range(args.infill_retries):
+                redo = [k for k in range(len(masks)) if bad_slots(k)]
+                if not redo:
+                    break
+                self.stats["retried_samples"] += len(redo)
+                retry_prompts = []
+                for k in redo:
+                    template, slots = build_template(inst.task, tokens, masks[k])
+                    removed = [" ".join(tokens[a:b]) for a, b in slots]
+                    retry_prompts.append(infill_prompt(inst, template, len(slots), strategies[k], target, removed))
+                retry_out = self.llm.chat(retry_prompts, max_new_tokens=budget_tokens)
+                for k, output in zip(redo, retry_out):
+                    new = parse_slots(output, len(slot_lists[k]))
+                    for j in bad_slots(k):
+                        start, end = slot_lists[k][j]
+                        if new[j] and new[j].lower() != " ".join(tokens[start:end]).lower():
+                            all_fills[k][j] = new[j]
             texts = []
-            for mask, slots, output in zip(masks, slot_lists, outputs):
-                fills = parse_slots(output, len(slots))
+            for k, (mask, slots) in enumerate(zip(masks, slot_lists)):
+                fills = all_fills[k]
                 self.stats["slots"] += len(slots)
-                self.stats["slots_parsed"] += sum(f is not None and f != "" for f in fills)
+                self.stats["slots_parsed"] += sum(bool(f) for f in fills)
                 for (start, end), fill in zip(slots, fills):
                     if fill and fill.lower() == " ".join(tokens[start:end]).lower():
                         self.stats["slots_reused"] += 1
@@ -430,6 +477,8 @@ def parse_args(argv=None) -> argparse.Namespace:
     parser.add_argument("--prior", choices=["llm", "none"], default="llm")
     parser.add_argument("--mask-design", choices=sorted(MASK_DESIGNS), default="default")
     parser.add_argument("--target", choices=["prob", "logit"], default="prob")
+    parser.add_argument("--boundary-fraction", type=float, default=0.5, help="share of samples using boundary infill")
+    parser.add_argument("--infill-retries", type=int, default=2, help="re-prompts for empty or copied slot fills")
     parser.add_argument("--attribution", choices=["signed", "abs"], default="signed")
     parser.add_argument("--ridge-alpha", type=float, default=1.0)
     parser.add_argument("--seed-offset", type=int, default=0)

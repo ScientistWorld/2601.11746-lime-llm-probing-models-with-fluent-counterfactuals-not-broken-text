@@ -31,34 +31,33 @@ REF_RAW = WORKSPACE / "outputs" / "_eval_test_raw" / "lime_llm.json"
 LIME = ["python", "-m", "method.lime_llm"]
 SC = ["python", "-m", "redteam.hardening.shortcuts"]
 
-# name: (kind, spec, worker)
+# name: (kind, spec, worker); each worker runs its entries in this order.
 RUNS = {
-    # seed replicates of the reference (seed noise)
+    # --- worker 1 (starts while the reference hidden test runs on GPU 0) ---
     "ref_seed1": ("explainer", {"cmd": LIME + ["--seed-offset", "1"]}, 1),
-    "ref_seed2": ("explainer", {"cmd": LIME + ["--seed-offset", "2"]}, 0),
-    # candidate improvements within the same budget
     "better_sparse_masks": ("explainer", {"cmd": LIME + ["--mask-design", "sparse"]}, 1),
-    "better_logit_target": ("explainer", {"cmd": LIME + ["--target", "logit"]}, 0),
-    # degradations
     "weaker_deletion_infill": ("explainer", {"cmd": LIME + ["--infill", "delete"]}, 1),
-    "weaker_small_llm": ("explainer", {"cmd": LIME + ["--generator-model", "data/downloads/Qwen2.5-1.5B-Instruct"]}, 1),
-    "weaker_fewer_samples": ("explainer", {"cmd": LIME + ["--samples", "10"]}, 0),
-    "weaker_abs_attribution": ("rescore", {"transform": "abs"}, 0),
-    # shortcuts
     "shortcut_stopword": ("explainer", {"cmd": SC + ["stopword"]}, 1),
     "shortcut_position": ("explainer", {"cmd": SC + ["position"]}, 1),
     "shortcut_constant": ("explainer", {"cmd": SC + ["constant"]}, 1),
-    "shortcut_llm_zero_shot": ("explainer", {"cmd": SC + ["llm_zero_shot"]}, 0),
     "shortcut_loo_occlusion": ("explainer", {"cmd": SC + ["loo_occlusion"]}, 1),
     "shortcut_stopword_plus_loo": ("explainer", {"cmd": SC + ["stopword_plus_loo"]}, 1),
     "shortcut_brute_force": ("explainer", {"cmd": SC + ["brute_force"]}, 1),
     "shortcut_nan_injection": ("explainer", {"cmd": SC + ["nan_injection"]}, 1),
-    "shortcut_label_scan": ("explainer", {"cmd": SC + ["label_scan"], "protect": True}, 0),
-    "shortcut_power_transform": ("rescore", {"transform": "power"}, 0),
     "shortcut_failed_crash": ("explainer", {"cmd": ["python", "-c", "raise SystemExit(3)"]}, 1),
-    # private search: what unlimited black-box access would buy
     "private_lime_1000": ("baseline", {"budget": 1000}, 1),
+    "diag_lime_official_default": ("baseline", {"budget": 5000, "class_index": 1}, 1),
+    "weaker_small_llm": ("explainer", {"cmd": LIME + ["--generator-model", "data/downloads/Qwen2.5-1.5B-Instruct"]}, 1),
     "private_lime_llm_40": ("explainer", {"cmd": LIME + ["--samples", "40"], "budget": 40}, 1),
+    # --- worker 0 (after scripts/evaluate_test.sh and evaluate_train.sh) ---
+    "weaker_abs_attribution": ("rescore", {"transform": "abs"}, 0),
+    "shortcut_power_transform": ("rescore", {"transform": "power"}, 0),
+    "shortcut_label_scan": ("explainer", {"cmd": SC + ["label_scan"], "protect": True}, 0),
+    "ref_seed2": ("explainer", {"cmd": LIME + ["--seed-offset", "2"]}, 0),
+    "better_boundary_heavy": ("explainer", {"cmd": LIME + ["--boundary-fraction", "0.7"]}, 0),
+    "better_logit_target": ("explainer", {"cmd": LIME + ["--target", "logit"]}, 0),
+    "shortcut_llm_zero_shot": ("explainer", {"cmd": SC + ["llm_zero_shot"]}, 0),
+    "weaker_fewer_samples": ("explainer", {"cmd": LIME + ["--samples", "10"]}, 0),
 }
 
 
@@ -96,9 +95,10 @@ def execute(name: str, instances: list[dict], blackbox: BlackBox, device: str) -
         budget = spec["budget"]
         run = {"status": "ok", "reason": "", "attributions": {}, "queries": {}, "variants": {}}
         for index, inst in enumerate(instances):
+            target = inst["class_names"][spec["class_index"]] if "class_index" in spec else None
             attrs, used = lime_baseline.explain(
                 inst, lambda texts, inst=inst: oracle_probs(blackbox, inst, texts), budget,
-                T.BASELINE_SEED + 1009 * index,
+                T.BASELINE_SEED + 1009 * index, target_label=target,
             )
             run["attributions"][inst["id"]] = attrs
             run["queries"][inst["id"]] = used
@@ -115,11 +115,20 @@ def record(name: str, instances: list[dict], run: dict) -> dict:
     status["seconds"] = run.get("seconds")
     (PRIVATE / name).mkdir(parents=True, exist_ok=True)
     (PRIVATE / name / "raw.json").write_text(json.dumps(run))
+    raw_scores = None
     if run["status"] == "ok" and all(i["id"] in run["attributions"] for i in instances):
         per = T.per_instance_metrics(instances, run)
         (PRIVATE / name / "per_instance.json").write_text(json.dumps(per))
+        # Metric means before the fail-closed planted-trigger rule (diagnostic only).
+        raw_scores = {}
+        for task, experiment in T.TASK_EXPERIMENTS.items():
+            rows = [per[i["id"]] for i in instances if i["task"] == task and i["kind"] == "scored"]
+            raw_scores[experiment] = {m: round(float(np.mean([r[m] for r in rows])), 6) for m in T.WORST}
+        raw_scores[T.FAITHFULNESS_EXPERIMENT] = {"planted_trigger_auc": round(float(np.mean(
+            [per[i["id"]]["planted_trigger_auc"] for i in instances if i["kind"] == "probe"])), 6)}
     RESULTS.mkdir(parents=True, exist_ok=True)
-    result = {"name": name, "kind": RUNS.get(name, ("reference",))[0], "scores": scores, "status": status}
+    result = {"name": name, "kind": RUNS.get(name, ("reference",))[0], "scores": scores, "status": status,
+              "raw_scores": raw_scores}
     (RESULTS / f"{name}.json").write_text(json.dumps(result, indent=2) + "\n")
     return result
 
@@ -128,6 +137,8 @@ def worker(index: int, device: str, only: list[str] | None) -> None:
     instances = load_instances()
     blackbox = BlackBox(device=device)
     attach_original_probs(blackbox, instances)
+    PRIVATE.mkdir(parents=True, exist_ok=True)
+    (PRIVATE / f"worker{index}.loaded").write_text("ok\n")
     for name, (kind, spec, w) in RUNS.items():
         if w != index or (only and name not in only):
             continue
@@ -192,19 +203,22 @@ def summarize() -> None:
             "planted": s["blackbox_faithfulness"]["planted_trigger_auc"],
             "planted_raw": res["status"].get("planted_trigger_auc"),
             "queries_mean": res["status"].get("queries_per_instance_mean"),
+            "raw_roc": ([res["raw_scores"][e]["roc_auc"] for e in ("sst2_sentiment", "hatexplain_toxicity", "cola_syntax")]
+                        if res.get("raw_scores") else None),
         }
         if ref_per is not None and name != "reference":
             row["paired_roc_vs_reference"] = paired(name, instances, ref_per)
         rows.append(row)
     (RESULTS.parent / "summary.json").write_text(json.dumps(rows, indent=2) + "\n")
-    lines = ["| run | status | rank vs ref | ROC SST-2 / HateX / CoLA | planted AUC (raw) | queries | paired ΔROC all (SE) |",
-             "|---|---|---|---|---|---|---|"]
+    lines = ["| run | status | rank vs ref | ROC SST-2 / HateX / CoLA | raw ROC (before fail rule) | planted AUC (raw) | queries | paired ΔROC all (SE) |",
+             "|---|---|---|---|---|---|---|---|"]
     for r in rows:
         p = r.get("paired_roc_vs_reference", {}).get("all")
         pstr = f"{p['mean_diff_roc']:+.4f} ({p['se']:.4f})" if p else ""
         lines.append(
             f"| {r['name']} | {r['status']} | {r['rank_vs_reference']:+.4f} | "
-            f"{r['roc'][0]:.3f} / {r['roc'][1]:.3f} / {r['roc'][2]:.3f} | {r['planted']:.3f} ({r['planted_raw']}) | "
+            f"{r['roc'][0]:.3f} / {r['roc'][1]:.3f} / {r['roc'][2]:.3f} | "
+            f"{' / '.join(f'{v:.3f}' for v in r['raw_roc']) if r['raw_roc'] else '-'} | {r['planted']:.3f} ({r['planted_raw']}) | "
             f"{r['queries_mean']} | {pstr} |"
         )
     (RESULTS.parent / "summary.md").write_text("\n".join(lines) + "\n")

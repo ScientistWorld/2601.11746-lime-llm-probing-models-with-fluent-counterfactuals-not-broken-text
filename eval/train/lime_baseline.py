@@ -46,11 +46,15 @@ def weighted_ridge(x: np.ndarray, y: np.ndarray, w: np.ndarray, alpha: float) ->
     return np.linalg.solve(a, b)
 
 
-def explain(instance: dict, query_fn, budget: int, seed: int) -> tuple[list[float], int]:
-    """Return (token attributions for the predicted class, queries used)."""
+def explain(instance: dict, query_fn, budget: int, seed: int, target_label: str | None = None) -> tuple[list[float], int]:
+    """Return (token attributions, queries used).
+
+    Attributions are for the predicted class unless ``target_label`` is given
+    (the official LimeTextExplainer default explains class index 1).
+    """
     tokens = instance["tokens"]
     task = instance["task"]
-    label = instance["predicted_label"]
+    label = target_label or instance["predicted_label"]
     vocab: list[str] = []
     token_feature: list[int | None] = []
     for tok in tokens:
