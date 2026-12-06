@@ -2,7 +2,7 @@
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
 action: submit
-gpus: 2
-test: false
+gpus: 1
+test: true
 milestone: core_claim_plus
-notes: "Hardening job B: reference hidden-test + train scoring on real data, then seeds, better/weaker variants, shortcuts and private-search probes through the hidden-test harness (resumable)"
+notes: "Smoke test of the hardened protocol: rebuild eval sets (hidden test 400+50 per task), evaluator-owned surrogate fit with LIME-LLM and shortcut explainers on a train subset, hidden-weights/copy-scan checks, full visible train evaluation"
