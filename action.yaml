@@ -1,8 +1,8 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: done
+action: pending
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Red-team audit done (REDTEAM.md): hidden test cannot rank variants beyond seed noise (rank sd 0.17; 80-sample +0.01, key-idea-removed -0.06); LIME-LLM does not beat punctuation-keeping deletion LIME; labels/predictor in agent-editable data/ (oracle +1.26); brute force, degenerate stopword/position outputs, duplicates, failed runs (tie) and dropped entries all pay."
+notes: ""
