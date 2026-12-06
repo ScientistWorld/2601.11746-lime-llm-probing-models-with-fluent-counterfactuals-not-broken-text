@@ -1,8 +1,8 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: pending
-gpus: 0
-test: false
+action: submit
+gpus: 1
+test: true
 milestone: core_claim_plus
-notes: ""
+notes: "Hardening job A: build real-data eval sets (SST/HateXplain/BLiMP + BERT black boxes), smoke-test oracle harness/scoring/shortcuts, score reference on train split"
