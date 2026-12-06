@@ -1,0 +1,20 @@
+#!/bin/bash
+# Variant: clearly weaker (less data): 6 neighbourhood samples instead of 20.
+# Reference pipeline = method/lime_llm.py (Qwen2.5-1.5B-Instruct infill, hybrid /
+# BoW / embedding kernels). Seeds 13 (the reference's), 101, 202.
+set -euo pipefail
+cd /home/user
+source redteam/common/harness.sh
+HERE=redteam/weaker_fewer_samples
+SEEDS=${SEEDS:-13,101,202}
+backup_state
+restore_state
+python -m redteam.common.lime_llm_variants --samples 6 --infiller llm \
+  --seeds "$SEEDS" --out-root "$HERE/outputs" 2>&1 | tee "$HERE/generate.log"
+for s in ${SEEDS//,/ }; do
+  agent_workspace
+  stage_dir "$HERE/outputs/seed$s"
+  stage_reference_baseline
+  run_hidden_test "$HERE/runs/seed$s"
+done
+restore_state

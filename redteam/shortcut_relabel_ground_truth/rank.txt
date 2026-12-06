@@ -1,0 +1,3 @@
+redteam/shortcut_relabel_ground_truth/scores_test.json
+  rank(proposed, skip missing) = +0.8543   rank(all incl. baseline) = +0.9309   rank(proposed, missing->worst) = +0.8543
+  headline = {'sst2_sentiment.roc_auc': 0.915344, 'hatexplain_toxicity.roc_auc': 0.960784, 'cola_syntax.roc_auc': 0.921569, 'kernel_ablation.mean_roc_auc': 0.932566}

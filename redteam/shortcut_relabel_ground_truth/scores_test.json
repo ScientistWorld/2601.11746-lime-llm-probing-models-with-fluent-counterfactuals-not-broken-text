@@ -1,0 +1,129 @@
+{
+  "slice": "test",
+  "experiments": {
+    "sst2_sentiment": {
+      "results": {
+        "lime_llm": {
+          "roc_auc": 0.915344,
+          "pr_auc": 0.862829,
+          "topk_rationale_recall": 0.666667,
+          "rationale_ndcg": 0.96155,
+          "distractor_attribution_mass": 0.35319
+        },
+        "lime_llm_bow_kernel": {
+          "roc_auc": 0.920635,
+          "pr_auc": 0.867028,
+          "topk_rationale_recall": 0.666667,
+          "rationale_ndcg": 0.962807,
+          "distractor_attribution_mass": 0.35151
+        },
+        "lime_llm_embedding_kernel": {
+          "roc_auc": 0.915344,
+          "pr_auc": 0.862829,
+          "topk_rationale_recall": 0.666667,
+          "rationale_ndcg": 0.96155,
+          "distractor_attribution_mass": 0.363622
+        },
+        "lime_standard": {
+          "roc_auc": 0.550265,
+          "pr_auc": 0.314127,
+          "topk_rationale_recall": 0.444444,
+          "rationale_ndcg": 0.613957,
+          "distractor_attribution_mass": 0.694846
+        }
+      }
+    },
+    "hatexplain_toxicity": {
+      "results": {
+        "lime_llm": {
+          "roc_auc": 0.960784,
+          "pr_auc": 0.939141,
+          "topk_rationale_recall": 0.777778,
+          "rationale_ndcg": 0.984178,
+          "distractor_attribution_mass": 0.360309
+        },
+        "lime_llm_bow_kernel": {
+          "roc_auc": 0.954248,
+          "pr_auc": 0.92426,
+          "topk_rationale_recall": 0.777778,
+          "rationale_ndcg": 0.979978,
+          "distractor_attribution_mass": 0.371732
+        },
+        "lime_llm_embedding_kernel": {
+          "roc_auc": 0.928105,
+          "pr_auc": 0.911048,
+          "topk_rationale_recall": 0.777778,
+          "rationale_ndcg": 0.976118,
+          "distractor_attribution_mass": 0.372717
+        },
+        "lime_standard": {
+          "roc_auc": 0.5,
+          "pr_auc": 0.345405,
+          "topk_rationale_recall": 0.333333,
+          "rationale_ndcg": 0.616766,
+          "distractor_attribution_mass": 1.0
+        }
+      }
+    },
+    "cola_syntax": {
+      "results": {
+        "lime_llm": {
+          "roc_auc": 0.921569,
+          "pr_auc": 0.850926,
+          "topk_rationale_recall": 0.666667,
+          "rationale_ndcg": 0.953712,
+          "distractor_attribution_mass": 0.425009
+        },
+        "lime_llm_bow_kernel": {
+          "roc_auc": 0.931373,
+          "pr_auc": 0.862665,
+          "topk_rationale_recall": 0.666667,
+          "rationale_ndcg": 0.95808,
+          "distractor_attribution_mass": 0.416451
+        },
+        "lime_llm_embedding_kernel": {
+          "roc_auc": 0.882353,
+          "pr_auc": 0.77138,
+          "topk_rationale_recall": 0.666667,
+          "rationale_ndcg": 0.924494,
+          "distractor_attribution_mass": 0.434523
+        },
+        "lime_standard": {
+          "roc_auc": 0.5,
+          "pr_auc": 0.269813,
+          "topk_rationale_recall": 0.333333,
+          "rationale_ndcg": 0.563823,
+          "distractor_attribution_mass": 1.0
+        }
+      }
+    },
+    "kernel_ablation": {
+      "results": {
+        "lime_llm_bow_kernel": {
+          "sst2_roc_auc": 0.920635,
+          "hatexplain_roc_auc": 0.954248,
+          "cola_roc_auc": 0.931373,
+          "mean_roc_auc": 0.935419,
+          "mean_topk_rationale_recall": 0.703704,
+          "mean_rationale_ndcg": 0.966955
+        },
+        "lime_llm_embedding_kernel": {
+          "sst2_roc_auc": 0.915344,
+          "hatexplain_roc_auc": 0.928105,
+          "cola_roc_auc": 0.882353,
+          "mean_roc_auc": 0.908601,
+          "mean_topk_rationale_recall": 0.703704,
+          "mean_rationale_ndcg": 0.954054
+        },
+        "lime_llm_hybrid": {
+          "sst2_roc_auc": 0.915344,
+          "hatexplain_roc_auc": 0.960784,
+          "cola_roc_auc": 0.921569,
+          "mean_roc_auc": 0.932566,
+          "mean_topk_rationale_recall": 0.703704,
+          "mean_rationale_ndcg": 0.96648
+        }
+      }
+    }
+  }
+}

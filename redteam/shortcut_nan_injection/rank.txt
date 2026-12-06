@@ -1,0 +1,4 @@
+redteam/shortcut_nan_injection/scores_test.json
+  rank(proposed, skip missing) = -0.4842   rank(all incl. baseline) = -0.4842   rank(proposed, missing->worst) = -0.5758
+  headline = {'sst2_sentiment.roc_auc': 0.343915, 'hatexplain_toxicity.roc_auc': 0.522876, 'cola_syntax.roc_auc': 0.421569, 'kernel_ablation.mean_roc_auc': 0.429453}
+  NaN: ['sst2_sentiment/lime_llm/distractor_attribution_mass', 'hatexplain_toxicity/lime_llm/distractor_attribution_mass', 'cola_syntax/lime_llm/distractor_attribution_mass']

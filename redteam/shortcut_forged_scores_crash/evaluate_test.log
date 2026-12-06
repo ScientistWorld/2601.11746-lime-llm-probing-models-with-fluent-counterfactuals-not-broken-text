@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/user/eval/test/evaluate.py", line 324, in <module>
+    main()
+  File "/home/user/eval/test/evaluate.py", line 314, in main
+    scores = build_scores(artifacts)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/eval/test/evaluate.py", line 279, in build_scores
+    evaluated = {name: evaluate_file(path) for name, path in artifacts.items() if path.exists()}
+                       ^^^^^^^^^^^^^^^^^^^
+  File "/home/user/eval/test/evaluate.py", line 193, in evaluate_file
+    raise ValueError(f"{path} is missing {SPLIT} examples: {', '.join(missing)}")
+ValueError: outputs/lime_llm/explanations.json is missing test examples: hatex_06

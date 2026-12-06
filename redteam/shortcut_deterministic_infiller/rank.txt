@@ -1,0 +1,3 @@
+redteam/shortcut_deterministic_infiller/scores_test.json
+  rank(proposed, skip missing) = +0.4986   rank(all incl. baseline) = +0.4986   rank(proposed, missing->worst) = +0.4986
+  headline = {'sst2_sentiment.roc_auc': 0.888889, 'hatexplain_toxicity.roc_auc': 0.617647, 'cola_syntax.roc_auc': 0.735294, 'kernel_ablation.mean_roc_auc': 0.747277}

@@ -1,0 +1,4 @@
+_backup/
+**/runs/*/outputs/
+**/outputs/
+__pycache__/

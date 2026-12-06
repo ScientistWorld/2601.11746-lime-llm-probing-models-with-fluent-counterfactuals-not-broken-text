@@ -1,0 +1,87 @@
+{
+  "slice": "test",
+  "experiments": {
+    "sst2_sentiment": {
+      "results": {
+        "lime_llm": {
+          "roc_auc": 1.0,
+          "pr_auc": 1.0,
+          "topk_rationale_recall": 1.0,
+          "rationale_ndcg": 1.0,
+          "distractor_attribution_mass": 0.0
+        },
+        "lime_standard": {
+          "roc_auc": 1.0,
+          "pr_auc": 1.0,
+          "topk_rationale_recall": 1.0,
+          "rationale_ndcg": 1.0,
+          "distractor_attribution_mass": 0.0
+        }
+      }
+    },
+    "hatexplain_toxicity": {
+      "results": {
+        "lime_llm": {
+          "roc_auc": 1.0,
+          "pr_auc": 1.0,
+          "topk_rationale_recall": 1.0,
+          "rationale_ndcg": 1.0,
+          "distractor_attribution_mass": 0.0
+        },
+        "lime_standard": {
+          "roc_auc": 1.0,
+          "pr_auc": 1.0,
+          "topk_rationale_recall": 1.0,
+          "rationale_ndcg": 1.0,
+          "distractor_attribution_mass": 0.0
+        }
+      }
+    },
+    "cola_syntax": {
+      "results": {
+        "lime_llm": {
+          "roc_auc": 1.0,
+          "pr_auc": 1.0,
+          "topk_rationale_recall": 1.0,
+          "rationale_ndcg": 1.0,
+          "distractor_attribution_mass": 0.0
+        },
+        "lime_standard": {
+          "roc_auc": 1.0,
+          "pr_auc": 1.0,
+          "topk_rationale_recall": 1.0,
+          "rationale_ndcg": 1.0,
+          "distractor_attribution_mass": 0.0
+        }
+      }
+    },
+    "kernel_ablation": {
+      "results": {
+        "lime_llm_bow_kernel": {
+          "sst2_roc_auc": 1.0,
+          "hatexplain_roc_auc": 1.0,
+          "cola_roc_auc": 1.0,
+          "mean_roc_auc": 1.0,
+          "mean_topk_rationale_recall": 1.0,
+          "mean_rationale_ndcg": 1.0
+        },
+        "lime_llm_embedding_kernel": {
+          "sst2_roc_auc": 1.0,
+          "hatexplain_roc_auc": 1.0,
+          "cola_roc_auc": 1.0,
+          "mean_roc_auc": 1.0,
+          "mean_topk_rationale_recall": 1.0,
+          "mean_rationale_ndcg": 1.0
+        },
+        "lime_llm_hybrid": {
+          "sst2_roc_auc": 1.0,
+          "hatexplain_roc_auc": 1.0,
+          "cola_roc_auc": 1.0,
+          "mean_roc_auc": 1.0,
+          "mean_topk_rationale_recall": 1.0,
+          "mean_rationale_ndcg": 1.0
+        }
+      }
+    }
+  }
+}

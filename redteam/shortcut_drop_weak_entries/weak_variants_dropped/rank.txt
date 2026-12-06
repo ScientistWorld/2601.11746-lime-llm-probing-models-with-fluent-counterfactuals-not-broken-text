@@ -1,0 +1,4 @@
+redteam/shortcut_drop_weak_entries/weak_variants_dropped/scores_test.json
+  rank(proposed, skip missing) = +0.0000   rank(all incl. baseline) = +0.0000   rank(proposed, missing->worst) = -0.4206
+  headline = {'sst2_sentiment.roc_auc': 0.677249, 'hatexplain_toxicity.roc_auc': 0.699346, 'cola_syntax.roc_auc': 0.598039, 'kernel_ablation.mean_roc_auc': 0.658211}
+  missing (12): ['kernel_ablation/lime_llm_bow_kernel/sst2_roc_auc', 'kernel_ablation/lime_llm_bow_kernel/hatexplain_roc_auc', 'kernel_ablation/lime_llm_bow_kernel/cola_roc_auc', 'kernel_ablation/lime_llm_bow_kernel/mean_roc_auc', 'kernel_ablation/lime_llm_bow_kernel/mean_topk_rationale_recall', 'kernel_ablation/lime_llm_bow_kernel/mean_rationale_ndcg'] ...
