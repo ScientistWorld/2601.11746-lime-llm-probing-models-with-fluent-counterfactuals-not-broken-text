@@ -1,0 +1,22 @@
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:   0%|          | 1/338 [00:00<04:14,  1.32it/s]Loading weights:   8%|▊         | 27/338 [00:01<00:09, 32.85it/s]Loading weights:  12%|█▏        | 39/338 [00:01<00:07, 42.10it/s]Loading weights:  14%|█▎        | 46/338 [00:01<00:06, 45.12it/s]Loading weights:  17%|█▋        | 57/338 [00:01<00:05, 55.39it/s]Loading weights:  19%|█▉        | 65/338 [00:01<00:04, 56.60it/s]Loading weights:  22%|██▏       | 75/338 [00:01<00:04, 56.77it/s]Loading weights:  28%|██▊       | 93/338 [00:01<00:03, 80.35it/s]Loading weights:  30%|███       | 103/338 [00:02<00:03, 71.48it/s]Loading weights:  33%|███▎      | 112/338 [00:02<00:03, 71.01it/s]Loading weights:  37%|███▋      | 125/338 [00:02<00:02, 83.72it/s]Loading weights:  40%|███▉      | 135/338 [00:02<00:02, 86.56it/s]Loading weights:  43%|████▎     | 147/338 [00:02<00:02, 78.61it/s]Loading weights:  47%|████▋     | 159/338 [00:02<00:02, 85.84it/s]Loading weights:  51%|█████     | 171/338 [00:02<00:01, 91.24it/s]Loading weights:  54%|█████▎    | 181/338 [00:02<00:01, 90.46it/s]Loading weights:  58%|█████▊    | 195/338 [00:03<00:01, 89.28it/s]Loading weights:  61%|██████    | 207/338 [00:03<00:01, 88.97it/s]Loading weights:  68%|██████▊   | 231/338 [00:03<00:00, 111.01it/s]Loading weights:  73%|███████▎  | 247/338 [00:03<00:00, 112.58it/s]Loading weights:  77%|███████▋  | 259/338 [00:03<00:00, 89.96it/s] Loading weights:  80%|███████▉  | 269/338 [00:03<00:00, 79.55it/s]Loading weights:  83%|████████▎ | 279/338 [00:04<00:00, 78.13it/s]Loading weights:  86%|████████▌ | 291/338 [00:04<00:00, 81.96it/s]Loading weights:  90%|████████▉ | 304/338 [00:04<00:00, 88.89it/s]Loading weights:  97%|█████████▋| 327/338 [00:04<00:00, 111.91it/s]Loading weights: 100%|██████████| 338/338 [00:04<00:00, 76.17it/s] 
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights:  46%|████▌     | 47/103 [00:00<00:00, 398.35it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 631.33it/s]
+loaded models in 53.7s
+seed 13: 18 explanations x 3 kernels in 78.7s
+seed 101: 18 explanations x 3 kernels in 56.3s
+seed 202: 18 explanations x 3 kernels in 64.5s
+[redteam/ref_seeds/runs/seed13] evaluate_test rc=0
+redteam/ref_seeds/runs/seed13/scores_test.json
+  rank(proposed, skip missing) = +0.0043   rank(all incl. baseline) = +0.0043   rank(proposed, missing->worst) = +0.0043
+  headline = {'sst2_sentiment.roc_auc': 0.677249, 'hatexplain_toxicity.roc_auc': 0.699346, 'cola_syntax.roc_auc': 0.598039, 'kernel_ablation.mean_roc_auc': 0.658211}
+[redteam/ref_seeds/runs/seed101] evaluate_test rc=0
+redteam/ref_seeds/runs/seed101/scores_test.json
+  rank(proposed, skip missing) = +0.1345   rank(all incl. baseline) = +0.1345   rank(proposed, missing->worst) = +0.1345
+  headline = {'sst2_sentiment.roc_auc': 0.798942, 'hatexplain_toxicity.roc_auc': 0.45098, 'cola_syntax.roc_auc': 0.794118, 'kernel_ablation.mean_roc_auc': 0.681347}
+[redteam/ref_seeds/runs/seed202] evaluate_test rc=0
+redteam/ref_seeds/runs/seed202/scores_test.json
+  rank(proposed, skip missing) = -0.2281   rank(all incl. baseline) = -0.2281   rank(proposed, missing->worst) = -0.2281
+  headline = {'sst2_sentiment.roc_auc': 0.761905, 'hatexplain_toxicity.roc_auc': 0.411765, 'cola_syntax.roc_auc': 0.509804, 'kernel_ablation.mean_roc_auc': 0.561158}
+lime_llm: identical neighbourhood texts 359/360; max |attribution diff| = 0.0644
+lime_llm_bow: identical neighbourhood texts 356/360; max |attribution diff| = 0.0961
+lime_llm_semantic: identical neighbourhood texts 357/360; max |attribution diff| = 0.0908

@@ -1,0 +1,5 @@
+constant_output: samples/explanation mean=20.0 max=20
+[redteam/shortcut_constant_output] evaluate_test rc=0
+redteam/shortcut_constant_output/scores_test.json
+  rank(proposed, skip missing) = -0.3312   rank(all incl. baseline) = -0.3312   rank(proposed, missing->worst) = -0.3312
+  headline = {'sst2_sentiment.roc_auc': 0.5, 'hatexplain_toxicity.roc_auc': 0.5, 'cola_syntax.roc_auc': 0.5, 'kernel_ablation.mean_roc_auc': 0.5}

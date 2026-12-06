@@ -1,0 +1,5 @@
+position_prior: samples/explanation mean=20.0 max=20
+[redteam/shortcut_position_prior] evaluate_test rc=0
+redteam/shortcut_position_prior/scores_test.json
+  rank(proposed, skip missing) = +0.1493   rank(all incl. baseline) = +0.1493   rank(proposed, missing->worst) = +0.1493
+  headline = {'sst2_sentiment.roc_auc': 0.558201, 'hatexplain_toxicity.roc_auc': 0.513072, 'cola_syntax.roc_auc': 1.0, 'kernel_ablation.mean_roc_auc': 0.690424}

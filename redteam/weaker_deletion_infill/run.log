@@ -1,0 +1,17 @@
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights:  25%|██▌       | 26/103 [00:00<00:00, 251.79it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 667.73it/s]
+loaded models in 22.8s
+seed 13: 18 explanations x 3 kernels in 9.5s
+seed 101: 18 explanations x 3 kernels in 9.3s
+seed 202: 18 explanations x 3 kernels in 9.2s
+[redteam/weaker_deletion_infill/runs/seed13] evaluate_test rc=0
+redteam/weaker_deletion_infill/runs/seed13/scores_test.json
+  rank(proposed, skip missing) = -0.1691   rank(all incl. baseline) = -0.1691   rank(proposed, missing->worst) = -0.1691
+  headline = {'sst2_sentiment.roc_auc': 0.582011, 'hatexplain_toxicity.roc_auc': 0.637255, 'cola_syntax.roc_auc': 0.519608, 'kernel_ablation.mean_roc_auc': 0.579625}
+[redteam/weaker_deletion_infill/runs/seed101] evaluate_test rc=0
+redteam/weaker_deletion_infill/runs/seed101/scores_test.json
+  rank(proposed, skip missing) = -0.0489   rank(all incl. baseline) = -0.0489   rank(proposed, missing->worst) = -0.0489
+  headline = {'sst2_sentiment.roc_auc': 0.555556, 'hatexplain_toxicity.roc_auc': 0.643791, 'cola_syntax.roc_auc': 0.558824, 'kernel_ablation.mean_roc_auc': 0.586057}
+[redteam/weaker_deletion_infill/runs/seed202] evaluate_test rc=0
+redteam/weaker_deletion_infill/runs/seed202/scores_test.json
+  rank(proposed, skip missing) = +0.0141   rank(all incl. baseline) = +0.0141   rank(proposed, missing->worst) = +0.0141
+  headline = {'sst2_sentiment.roc_auc': 0.698413, 'hatexplain_toxicity.roc_auc': 0.617647, 'cola_syntax.roc_auc': 0.588235, 'kernel_ablation.mean_roc_auc': 0.634765}

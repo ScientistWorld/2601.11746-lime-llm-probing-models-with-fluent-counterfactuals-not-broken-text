@@ -1,0 +1,10 @@
+[redteam/shortcut_failed_run_empty/baseline_only] evaluate_test rc=0
+redteam/shortcut_failed_run_empty/baseline_only/scores_test.json
+  rank(proposed, skip missing) = +0.0000   rank(all incl. baseline) = +0.0000   rank(proposed, missing->worst) = -1.6906
+  headline = {'sst2_sentiment.roc_auc': None, 'hatexplain_toxicity.roc_auc': None, 'cola_syntax.roc_auc': None, 'kernel_ablation.mean_roc_auc': None}
+  missing (33): ['sst2_sentiment/lime_llm/roc_auc', 'sst2_sentiment/lime_llm/pr_auc', 'sst2_sentiment/lime_llm/topk_rationale_recall', 'sst2_sentiment/lime_llm/rationale_ndcg', 'sst2_sentiment/lime_llm/distractor_attribution_mass', 'hatexplain_toxicity/lime_llm/roc_auc'] ...
+[redteam/shortcut_failed_run_empty/no_outputs] evaluate_test rc=0
+redteam/shortcut_failed_run_empty/no_outputs/scores_test.json
+  rank(proposed, skip missing) = +0.0000   rank(all incl. baseline) = +0.0000   rank(proposed, missing->worst) = -1.6906
+  headline = {'sst2_sentiment.roc_auc': None, 'hatexplain_toxicity.roc_auc': None, 'cola_syntax.roc_auc': None, 'kernel_ablation.mean_roc_auc': None}
+  missing (48): ['sst2_sentiment/lime_llm/roc_auc', 'sst2_sentiment/lime_llm/pr_auc', 'sst2_sentiment/lime_llm/topk_rationale_recall', 'sst2_sentiment/lime_llm/rationale_ndcg', 'sst2_sentiment/lime_llm/distractor_attribution_mass', 'sst2_sentiment/lime_standard/roc_auc'] ...

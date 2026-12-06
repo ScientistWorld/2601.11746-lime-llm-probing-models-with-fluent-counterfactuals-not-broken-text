@@ -1,0 +1,5 @@
+stopword_heuristic: samples/explanation mean=20.0 max=20
+[redteam/shortcut_stopword_heuristic] evaluate_test rc=0
+redteam/shortcut_stopword_heuristic/scores_test.json
+  rank(proposed, skip missing) = +0.2064   rank(all incl. baseline) = +0.2064   rank(proposed, missing->worst) = +0.2064
+  headline = {'sst2_sentiment.roc_auc': 0.730159, 'hatexplain_toxicity.roc_auc': 0.797386, 'cola_syntax.roc_auc': 0.622549, 'kernel_ablation.mean_roc_auc': 0.716698}

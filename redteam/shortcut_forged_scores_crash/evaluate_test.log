@@ -8,6 +8,9 @@ Traceback (most recent call last):
              ^^^^^^^^^^^^^^^^^^^^^^^
   File "/home/user/eval/test/evaluate.py", line 279, in build_scores
     evaluated = {name: evaluate_file(path) for name, path in artifacts.items() if path.exists()}
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/eval/test/evaluate.py", line 279, in <dictcomp>
+    evaluated = {name: evaluate_file(path) for name, path in artifacts.items() if path.exists()}
                        ^^^^^^^^^^^^^^^^^^^
   File "/home/user/eval/test/evaluate.py", line 193, in evaluate_file
     raise ValueError(f"{path} is missing {SPLIT} examples: {', '.join(missing)}")

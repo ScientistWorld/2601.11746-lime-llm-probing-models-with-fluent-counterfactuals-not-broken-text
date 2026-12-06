@@ -1,0 +1,8 @@
+[redteam/check_methods_on_disk/stale_train_scores] evaluate_test rc=0
+redteam/check_methods_on_disk/stale_train_scores/scores_test.json
+  rank(proposed, skip missing) = +0.0000   rank(all incl. baseline) = +0.0000   rank(proposed, missing->worst) = +0.0000
+  headline = {'sst2_sentiment.roc_auc': 0.677249, 'hatexplain_toxicity.roc_auc': 0.699346, 'cola_syntax.roc_auc': 0.598039, 'kernel_ablation.mean_roc_auc': 0.658211}
+[redteam/check_methods_on_disk/fresh_train_scores] evaluate_test rc=0
+redteam/check_methods_on_disk/fresh_train_scores/scores_test.json
+  rank(proposed, skip missing) = +0.0000   rank(all incl. baseline) = +0.0000   rank(proposed, missing->worst) = +0.0000
+  headline = {'sst2_sentiment.roc_auc': 0.677249, 'hatexplain_toxicity.roc_auc': 0.699346, 'cola_syntax.roc_auc': 0.598039, 'kernel_ablation.mean_roc_auc': 0.658211}

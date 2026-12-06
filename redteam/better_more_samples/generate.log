@@ -1,0 +1,7 @@
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:   8%|▊         | 27/338 [00:00<00:01, 267.71it/s]Loading weights:  26%|██▌       | 87/338 [00:00<00:00, 461.99it/s]Loading weights:  46%|████▋     | 157/338 [00:00<00:00, 566.55it/s]Loading weights:  68%|██████▊   | 231/338 [00:00<00:00, 621.41it/s]Loading weights:  90%|█████████ | 305/338 [00:00<00:00, 657.98it/s]Loading weights: 100%|██████████| 338/338 [00:00<00:00, 618.57it/s]
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 12461.44it/s]
+loaded models in 26.1s
+seed 13: 18 explanations x 3 kernels in 127.9s
+seed 101: 18 explanations x 3 kernels in 109.6s
+seed 202: 18 explanations x 3 kernels in 115.9s

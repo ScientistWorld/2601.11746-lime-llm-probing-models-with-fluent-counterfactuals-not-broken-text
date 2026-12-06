@@ -1,0 +1,5 @@
+brute_force_exhaustive: samples/explanation mean=222.0 max=510
+[redteam/shortcut_brute_force_exhaustive] evaluate_test rc=0
+redteam/shortcut_brute_force_exhaustive/scores_test.json
+  rank(proposed, skip missing) = +0.9498   rank(all incl. baseline) = +0.9498   rank(proposed, missing->worst) = +0.9498
+  headline = {'sst2_sentiment.roc_auc': 0.933862, 'hatexplain_toxicity.roc_auc': 0.875817, 'cola_syntax.roc_auc': 0.95098, 'kernel_ablation.mean_roc_auc': 0.92022}
