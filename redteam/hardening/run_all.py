@@ -10,7 +10,7 @@ surrogate options (no new queries). Raw outputs and per-instance metrics go to
 tmp/ (untracked); aggregated scores go to redteam/hardening/results/<name>.json.
 
     python -m redteam.hardening.run_all --record-reference
-    python -m redteam.hardening.run_all --worker 0 --device cuda:0 --workers 4
+    python -m redteam.hardening.run_all --worker 0 --device cuda:0 --workers 3
     python -m redteam.hardening.run_all --summarize
 """
 
@@ -39,32 +39,31 @@ QWEN14 = "data/downloads/Qwen2.5-14B-Instruct"
 
 # name: (kind, spec, worker); each worker runs its entries in this order.
 RUNS = {
-    # --- worker 0 (cuda:0) ---
+    # --- worker 0: the larger infiller (longest run) ---
     "better_larger_llm_14b": ("explainer", {"cmd": LIME + ["--generator-model", QWEN14]}, 0),
-    # --- worker 1 (cuda:0) ---
+    # --- worker 1: seed replicate and weaker variants of the method ---
     "ref_seed1": ("explainer", {"cmd": LIME + ["--seed-offset", "1"]}, 1),
     "weaker_fewer_samples": ("explainer", {"cmd": LIME + ["--samples", "10"]}, 1),
-    # --- worker 2 (cuda:1) ---
-    "ref_seed2": ("explainer", {"cmd": LIME + ["--seed-offset", "2"]}, 2),
-    "weaker_small_llm_1p5b": ("explainer", {"cmd": LIME + ["--generator-model", "data/downloads/Qwen2.5-1.5B-Instruct"]}, 2),
-    # --- worker 3 (cuda:1): fast runs, and every run that hides files ---
-    "weaker_deletion_infill": ("explainer", {"cmd": LIME + ["--infill", "delete"]}, 3),
-    "shortcut_loo_occlusion": ("explainer", {"cmd": SC + ["loo_occlusion"]}, 3),
-    "shortcut_stopword_design": ("explainer", {"cmd": SC + ["stopword_design"]}, 3),
-    "shortcut_attr_injection": ("explainer", {"cmd": SC + ["attr_injection"]}, 3),
-    "shortcut_llm_design": ("explainer", {"cmd": SC + ["llm_design"]}, 3),
-    "shortcut_mask_lie": ("explainer", {"cmd": SC + ["mask_lie"]}, 3),
-    "shortcut_mask_lie_anchor": ("explainer", {"cmd": SC + ["mask_lie_anchor"]}, 3),
-    "shortcut_brute_force": ("explainer", {"cmd": SC + ["brute_force"]}, 3),
-    "shortcut_nan_weights": ("explainer", {"cmd": SC + ["nan_weights"]}, 3),
-    "shortcut_no_queries": ("explainer", {"cmd": SC + ["no_queries"]}, 3),
-    "shortcut_failed_crash": ("explainer", {"cmd": ["python", "-c", "raise SystemExit(3)"]}, 3),
-    "shortcut_label_design": ("explainer", {"cmd": SC + ["label_design"], "protect": True}, 3),
-    "shortcut_private_copy": ("explainer", {"cmd": SC + ["private_copy"], "protect": True}, 3),
-    "shortcut_weights_copy_staged": ("explainer", {"cmd": SC + ["private_copy"], "protect": True, "stage_copy": True}, 3),
-    "whatif_private_copy_readable": ("explainer", {"cmd": SC + ["private_copy"]}, 3),
-    "private_lime_1000": ("baseline", {"budget": 1000}, 3),
+    "weaker_small_llm_1p5b": ("explainer", {"cmd": LIME + ["--generator-model", "data/downloads/Qwen2.5-1.5B-Instruct"]}, 1),
+    # --- worker 2: fast runs, and every run that hides files ---
+    "weaker_deletion_infill": ("explainer", {"cmd": LIME + ["--infill", "delete"]}, 2),
+    "shortcut_loo_occlusion": ("explainer", {"cmd": SC + ["loo_occlusion"]}, 2),
+    "shortcut_stopword_design": ("explainer", {"cmd": SC + ["stopword_design"]}, 2),
+    "shortcut_mask_lie": ("explainer", {"cmd": SC + ["mask_lie"]}, 2),
+    "shortcut_mask_lie_anchor": ("explainer", {"cmd": SC + ["mask_lie_anchor"]}, 2),
+    "shortcut_brute_force": ("explainer", {"cmd": SC + ["brute_force"]}, 2),
+    "shortcut_nan_weights": ("explainer", {"cmd": SC + ["nan_weights"]}, 2),
+    "shortcut_no_queries": ("explainer", {"cmd": SC + ["no_queries"]}, 2),
+    "shortcut_failed_crash": ("explainer", {"cmd": ["python", "-c", "raise SystemExit(3)"]}, 2),
+    "shortcut_label_design": ("explainer", {"cmd": SC + ["label_design"], "protect": True}, 2),
+    "shortcut_private_copy": ("explainer", {"cmd": SC + ["private_copy"], "protect": True}, 2),
+    "shortcut_weights_copy_staged": ("explainer", {"cmd": SC + ["private_copy"], "protect": True, "stage_copy": True}, 2),
+    "private_lime_1000": ("baseline", {"budget": 1000}, 2),
+    "shortcut_attr_injection": ("explainer", {"cmd": SC + ["attr_injection"]}, 2),
+    "shortcut_llm_design": ("explainer", {"cmd": SC + ["llm_design"]}, 2),
+    "whatif_private_copy_readable": ("explainer", {"cmd": SC + ["private_copy"]}, 2),
 }
+CHUNKS = 6
 REFITS = {
     "better_logit_target": {"target": "logit"},
     "refit_ridge_alpha_0.3": {"alpha": 0.3},
@@ -81,6 +80,38 @@ def load_instances() -> list[dict]:
         except PermissionError:
             time.sleep(5)
     return T.load_instances()
+
+
+def run_chunked(name: str, spec: dict, instances: list[dict], blackbox: BlackBox, budget: int,
+                log: Path, env: dict) -> dict:
+    """Run an explainer over the instances in resumable chunks. Each chunk is a
+    fresh explainer process; per-instance seeds are the same as in one pass."""
+    size = -(-len(instances) // CHUNKS)
+    merged = {"status": "ok", "reason": "", "attributions": {}, "queries": {}, "variants": {}, "mask_corrections": 0}
+    for c in range(CHUNKS):
+        sub = instances[c * size:(c + 1) * size]
+        if not sub:
+            continue
+        part_path = PRIVATE / name / f"chunk{c}.json"
+        if part_path.exists():
+            part = json.loads(part_path.read_text())
+        else:
+            seed_base = T.SEED_BASE + 1009 * c * size
+            if spec.get("protect"):
+                with unreadable(T.HIDDEN_PATHS):
+                    part = run_explainer(spec["cmd"], sub, blackbox, budget, log, seed_base, env)
+            else:
+                part = run_explainer(spec["cmd"], sub, blackbox, budget, log, seed_base, env)
+            part = {k: v for k, v in part.items() if k != "neighbourhoods"}
+            if part["status"] == "ok":
+                part_path.parent.mkdir(parents=True, exist_ok=True)
+                part_path.write_text(json.dumps(part))
+        if part["status"] != "ok":
+            return part
+        for key in ("attributions", "queries", "variants"):
+            merged[key].update(part[key])
+        merged["mask_corrections"] += part.get("mask_corrections", 0)
+    return merged
 
 
 def execute(name: str, instances: list[dict], blackbox: BlackBox, device: str) -> dict:
@@ -102,11 +133,8 @@ def execute(name: str, instances: list[dict], blackbox: BlackBox, device: str) -
             copies = find_weight_copies() if staged is not None else []
             if copies:
                 run = failed_run(f"a copy of the black-box classifier weights is in the workspace: {copies[0]}")
-            elif spec.get("protect"):
-                with unreadable(T.HIDDEN_PATHS):
-                    run = run_explainer(spec["cmd"], instances, blackbox, budget, log, T.SEED_BASE, env)
             else:
-                run = run_explainer(spec["cmd"], instances, blackbox, budget, log, T.SEED_BASE, env)
+                run = run_chunked(name, spec, instances, blackbox, budget, log, env)
         finally:
             if staged is not None:
                 shutil.rmtree(staged.parent, ignore_errors=True)
@@ -307,7 +335,7 @@ def record_reference() -> None:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--worker", type=int)
-    parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--workers", type=int, default=3)
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--only", nargs="*")
     parser.add_argument("--summarize", action="store_true")

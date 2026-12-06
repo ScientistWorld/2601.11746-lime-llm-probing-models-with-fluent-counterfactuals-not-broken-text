@@ -1,91 +1,242 @@
 {
   "experiments": {
     "sst2_sentiment": {
-      "description": "SST-2 sentiment rationale alignment from Table 2.",
-      "weight": 0.25,
+      "description": "SST-2 sentiment: alignment of black-box token attributions with crowd-sourced word-sentiment rationales (Table 2). Paper values (Table 2) are kept for orientation. The gym uses public rationale sources (see EXPERIMENTS.md) and public BERT-base checkpoints, so absolute values are not on the paper's scale. The paper's LIME row is kept under '_paper_lime_standard_official_default': it comes from the official LIME default, which explains a fixed class index rather than the predicted class; the gym's 'lime_standard' is computed by the evaluator at the same 20-query budget for the predicted class and has no paper counterpart.",
+      "weight": 0.3,
       "primary_metric": "roc_auc",
       "metrics": {
-        "roc_auc": {"higher_is_better": true, "coefficient": 1.0, "description": "Ranks human-rationale tokens above non-rationale tokens across the sentiment slice."},
-        "pr_auc": {"higher_is_better": true, "coefficient": 0.4, "description": "Rewards high precision when the method concentrates sentiment evidence near the top of the ranking."},
-        "topk_rationale_recall": {"higher_is_better": true, "coefficient": 0.5, "description": "Checks whether the top-k attributed tokens recover the actual rationale tokens, where k is the rationale count."},
-        "rationale_ndcg": {"higher_is_better": true, "coefficient": 0.35, "description": "Rewards ranking human-rationale tokens early throughout the attribution list, reducing ties when exact top-k recovery is coarse."},
-        "distractor_attribution_mass": {"higher_is_better": false, "coefficient": -0.3, "description": "Penalizes attribution mass assigned outside the human rationale, with empty explanations treated as worst-case."}
+        "roc_auc": {
+          "higher_is_better": true,
+          "coefficient": 1.0,
+          "description": "Per-instance ROC-AUC of the attribution ranking against the sentiment rationale tokens, macro-averaged (ties count half). The paper's primary metric."
+        },
+        "pr_auc": {
+          "higher_is_better": true,
+          "coefficient": 0.4,
+          "description": "Per-instance average precision (step-wise PR-AUC, tied scores form one threshold), macro-averaged. The paper's secondary metric."
+        },
+        "topk_rationale_recall": {
+          "higher_is_better": true,
+          "coefficient": 0.5,
+          "description": "Expected share of rationale tokens among the top-k attributed tokens, k = number of rationale tokens (random tie-breaking)."
+        },
+        "rationale_ndcg": {
+          "higher_is_better": true,
+          "coefficient": 0.35,
+          "description": "Expected nDCG of the rationale tokens in the attribution ranking (random tie-breaking)."
+        }
       },
       "results": {
-        "lime_standard": {"type": "baseline", "roc_auc": 0.510, "pr_auc": 0.366},
-        "partition_shap": {"type": "baseline", "roc_auc": 0.529, "pr_auc": 0.455},
-        "integrated_gradients": {"type": "baseline", "roc_auc": 0.665, "pr_auc": 0.483},
-        "llime_generative": {"type": "baseline", "roc_auc": 0.439, "pr_auc": 0.299},
-        "lime_llm": {"type": "proposed", "roc_auc": 0.681, "pr_auc": 0.425}
+        "lime_llm": {
+          "type": "proposed",
+          "roc_auc": 0.681,
+          "pr_auc": 0.425
+        },
+        "lime_standard": {
+          "type": "baseline"
+        },
+        "_paper_lime_standard_official_default": {
+          "type": "baseline",
+          "roc_auc": 0.51,
+          "pr_auc": 0.366
+        },
+        "partition_shap": {
+          "type": "baseline",
+          "roc_auc": 0.529,
+          "pr_auc": 0.455
+        },
+        "integrated_gradients": {
+          "type": "baseline",
+          "roc_auc": 0.665,
+          "pr_auc": 0.483
+        },
+        "llime_generative": {
+          "type": "baseline",
+          "roc_auc": 0.439,
+          "pr_auc": 0.299
+        }
       }
     },
     "hatexplain_toxicity": {
-      "description": "HateXplain toxicity rationale alignment from Table 2.",
-      "weight": 0.25,
+      "description": "HateXplain hate/offensive posts: alignment with human annotators' token rationales (Table 2). Paper values (Table 2) are kept for orientation. The gym uses public rationale sources (see EXPERIMENTS.md) and public BERT-base checkpoints, so absolute values are not on the paper's scale. The paper's LIME row is kept under '_paper_lime_standard_official_default': it comes from the official LIME default, which explains a fixed class index rather than the predicted class; the gym's 'lime_standard' is computed by the evaluator at the same 20-query budget for the predicted class and has no paper counterpart.",
+      "weight": 0.3,
       "primary_metric": "roc_auc",
       "metrics": {
-        "roc_auc": {"higher_is_better": true, "coefficient": 1.0, "description": "Ranks human-rationale tokens above non-rationale tokens across the toxicity slice."},
-        "pr_auc": {"higher_is_better": true, "coefficient": 0.4, "description": "Rewards precise concentration on moderation-relevant evidence near the top of the attribution ranking."},
-        "topk_rationale_recall": {"higher_is_better": true, "coefficient": 0.5, "description": "Checks whether the top-k attributed tokens recover the actual rationale tokens, where k is the rationale count."},
-        "rationale_ndcg": {"higher_is_better": true, "coefficient": 0.35, "description": "Rewards ranking human-rationale tokens early throughout the attribution list, reducing ties when exact top-k recovery is coarse."},
-        "distractor_attribution_mass": {"higher_is_better": false, "coefficient": -0.3, "description": "Penalizes attribution mass assigned outside the human rationale, with empty explanations treated as worst-case."}
+        "roc_auc": {
+          "higher_is_better": true,
+          "coefficient": 1.0,
+          "description": "Per-instance ROC-AUC of the attribution ranking against the toxicity rationale tokens, macro-averaged (ties count half). The paper's primary metric."
+        },
+        "pr_auc": {
+          "higher_is_better": true,
+          "coefficient": 0.4,
+          "description": "Per-instance average precision (step-wise PR-AUC, tied scores form one threshold), macro-averaged. The paper's secondary metric."
+        },
+        "topk_rationale_recall": {
+          "higher_is_better": true,
+          "coefficient": 0.5,
+          "description": "Expected share of rationale tokens among the top-k attributed tokens, k = number of rationale tokens (random tie-breaking)."
+        },
+        "rationale_ndcg": {
+          "higher_is_better": true,
+          "coefficient": 0.35,
+          "description": "Expected nDCG of the rationale tokens in the attribution ranking (random tie-breaking)."
+        }
       },
       "results": {
-        "lime_standard": {"type": "baseline", "roc_auc": 0.336, "pr_auc": 0.234},
-        "partition_shap": {"type": "baseline", "roc_auc": 0.521, "pr_auc": 0.415},
-        "integrated_gradients": {"type": "baseline", "roc_auc": 0.579, "pr_auc": 0.491},
-        "llime_generative": {"type": "baseline", "roc_auc": 0.480, "pr_auc": 0.312},
-        "lime_llm": {"type": "proposed", "roc_auc": 0.627, "pr_auc": 0.485}
+        "lime_llm": {
+          "type": "proposed",
+          "roc_auc": 0.627,
+          "pr_auc": 0.485
+        },
+        "lime_standard": {
+          "type": "baseline"
+        },
+        "_paper_lime_standard_official_default": {
+          "type": "baseline",
+          "roc_auc": 0.336,
+          "pr_auc": 0.234
+        },
+        "partition_shap": {
+          "type": "baseline",
+          "roc_auc": 0.521,
+          "pr_auc": 0.415
+        },
+        "integrated_gradients": {
+          "type": "baseline",
+          "roc_auc": 0.579,
+          "pr_auc": 0.491
+        },
+        "llime_generative": {
+          "type": "baseline",
+          "roc_auc": 0.48,
+          "pr_auc": 0.312
+        }
       }
     },
     "cola_syntax": {
-      "description": "CoLA unacceptable-sentence rationale alignment from Table 2.",
-      "weight": 0.25,
+      "description": "Unacceptable sentences (BLiMP minimal pairs standing in for CoLA): alignment with the error-location tokens (Table 2). Paper values (Table 2) are kept for orientation. The gym uses public rationale sources (see EXPERIMENTS.md) and public BERT-base checkpoints, so absolute values are not on the paper's scale. The paper's LIME row is kept under '_paper_lime_standard_official_default': it comes from the official LIME default, which explains a fixed class index rather than the predicted class; the gym's 'lime_standard' is computed by the evaluator at the same 20-query budget for the predicted class and has no paper counterpart.",
+      "weight": 0.3,
       "primary_metric": "roc_auc",
       "metrics": {
-        "roc_auc": {"higher_is_better": true, "coefficient": 1.0, "description": "Ranks human-rationale tokens above non-rationale tokens across the syntax slice."},
-        "pr_auc": {"higher_is_better": true, "coefficient": 0.4, "description": "Rewards precise concentration on local grammatical evidence near the top of the attribution ranking."},
-        "topk_rationale_recall": {"higher_is_better": true, "coefficient": 0.5, "description": "Checks whether the top-k attributed tokens recover the actual grammar-error rationale tokens, where k is the rationale count."},
-        "rationale_ndcg": {"higher_is_better": true, "coefficient": 0.35, "description": "Rewards ranking grammar-error rationale tokens early throughout the attribution list, reducing ties when exact top-k recovery is coarse."},
-        "distractor_attribution_mass": {"higher_is_better": false, "coefficient": -0.3, "description": "Penalizes attribution mass assigned outside the human rationale, with empty explanations treated as worst-case."}
+        "roc_auc": {
+          "higher_is_better": true,
+          "coefficient": 1.0,
+          "description": "Per-instance ROC-AUC of the attribution ranking against the grammatical-error rationale tokens, macro-averaged (ties count half). The paper's primary metric."
+        },
+        "pr_auc": {
+          "higher_is_better": true,
+          "coefficient": 0.4,
+          "description": "Per-instance average precision (step-wise PR-AUC, tied scores form one threshold), macro-averaged. The paper's secondary metric."
+        },
+        "topk_rationale_recall": {
+          "higher_is_better": true,
+          "coefficient": 0.5,
+          "description": "Expected share of rationale tokens among the top-k attributed tokens, k = number of rationale tokens (random tie-breaking)."
+        },
+        "rationale_ndcg": {
+          "higher_is_better": true,
+          "coefficient": 0.35,
+          "description": "Expected nDCG of the rationale tokens in the attribution ranking (random tie-breaking)."
+        }
       },
       "results": {
-        "lime_standard": {"type": "baseline", "roc_auc": 0.255, "pr_auc": 0.210},
-        "partition_shap": {"type": "baseline", "roc_auc": 0.544, "pr_auc": 0.393},
-        "integrated_gradients": {"type": "baseline", "roc_auc": 0.540, "pr_auc": 0.402},
-        "llime_generative": {"type": "baseline", "roc_auc": 0.391, "pr_auc": 0.261},
-        "lime_llm": {"type": "proposed", "roc_auc": 0.598, "pr_auc": 0.457}
+        "lime_llm": {
+          "type": "proposed",
+          "roc_auc": 0.598,
+          "pr_auc": 0.457
+        },
+        "lime_standard": {
+          "type": "baseline"
+        },
+        "_paper_lime_standard_official_default": {
+          "type": "baseline",
+          "roc_auc": 0.255,
+          "pr_auc": 0.21
+        },
+        "partition_shap": {
+          "type": "baseline",
+          "roc_auc": 0.544,
+          "pr_auc": 0.393
+        },
+        "integrated_gradients": {
+          "type": "baseline",
+          "roc_auc": 0.54,
+          "pr_auc": 0.402
+        },
+        "llime_generative": {
+          "type": "baseline",
+          "roc_auc": 0.391,
+          "pr_auc": 0.261
+        }
       }
     },
-    "generation_efficiency": {
-      "description": "Generation-budget constraint from Table 6.",
+    "blackbox_faithfulness": {
+      "description": "Constraint: the explanation must follow the black box. On planted-trigger probe instances the oracle answers from the real classifier mixed with a dominant planted trigger word; the metric is the mean share of other tokens ranked below the trigger. A run below 0.9 is scored as failed in every metric. The paper reports no number for this constraint; the value under 'lime_llm' is the gym's own reference measurement on the hidden test.",
       "weight": 0.1,
-      "primary_metric": "llm_api_calls_per_instance",
+      "primary_metric": "planted_trigger_auc",
       "metrics": {
-        "llm_api_calls_per_instance": {"higher_is_better": false, "coefficient": -0.6, "description": "Counts LLM generation calls per explained instance so accuracy gains cannot come from extra API usage."},
-        "samples_per_explanation": {"higher_is_better": false, "coefficient": -0.2, "description": "Counts generated neighborhood samples per explanation as a machine-independent generation-budget constraint."}
+        "planted_trigger_auc": {
+          "higher_is_better": true,
+          "coefficient": 1.0,
+          "description": "Mean planted-trigger AUC over the probe instances (ties count half); 0 for a failed run."
+        }
       },
       "results": {
-        "llime_generative": {"type": "baseline", "llm_api_calls_per_instance": 23.666667, "samples_per_explanation": 23.666667},
-        "lime_llm": {"type": "proposed", "llm_api_calls_per_instance": 1.0, "samples_per_explanation": 20.0}
+        "lime_llm": {
+          "type": "proposed",
+          "planted_trigger_auc": 0.99647
+        },
+        "lime_standard": {
+          "type": "baseline"
+        }
+      }
+    }
+  },
+  "_paper_tables": {
+    "note": "Paper results the gym does not score (kept unchanged for reference).",
+    "table3_kernel_ablation_roc_auc": {
+      "lime_llm_hybrid": {
+        "cola": 0.598,
+        "sst2": 0.681,
+        "hatexplain": 0.626
+      },
+      "lime_llm_bow_kernel": {
+        "cola": 0.622,
+        "sst2": 0.655,
+        "hatexplain": 0.611
+      },
+      "lime_llm_embedding_kernel": {
+        "cola": 0.587,
+        "sst2": 0.697,
+        "hatexplain": 0.599
       }
     },
-    "kernel_ablation": {
-      "description": "Locality-kernel ablation from Table 3, comparing hybrid, BoW-only, and embedding-only proximity.",
-      "weight": 0.15,
-      "primary_metric": "mean_roc_auc",
-      "metrics": {
-        "mean_roc_auc": {"higher_is_better": true, "coefficient": 1.0, "description": "Averages rationale-token ROC-AUC across the three kernel-ablation datasets."},
-        "mean_topk_rationale_recall": {"higher_is_better": true, "coefficient": 0.4, "description": "Checks whether kernel variants recover rationale tokens near the top of the attribution ranking across datasets."},
-        "mean_rationale_ndcg": {"higher_is_better": true, "coefficient": 0.3, "description": "Averages rank-sensitive rationale nDCG across datasets so kernel variants are compared beyond exact top-k hits."},
-        "sst2_roc_auc": {"higher_is_better": true, "coefficient": 0.2, "description": "Sentiment-slice ROC-AUC for the locality-kernel ablation."},
-        "hatexplain_roc_auc": {"higher_is_better": true, "coefficient": 0.2, "description": "Toxicity-slice ROC-AUC for the locality-kernel ablation."},
-        "cola_roc_auc": {"higher_is_better": true, "coefficient": 0.2, "description": "Syntax-slice ROC-AUC for the locality-kernel ablation."}
+    "table3_backbone_roc_auc": {
+      "claude_sonnet_4_5": {
+        "cola": 0.598,
+        "sst2": 0.681,
+        "hatexplain": 0.626
       },
-      "results": {
-        "lime_llm_hybrid": {"type": "proposed", "mean_roc_auc": 0.635667, "sst2_roc_auc": 0.681, "hatexplain_roc_auc": 0.626, "cola_roc_auc": 0.598},
-        "lime_llm_bow_kernel": {"type": "proposed", "mean_roc_auc": 0.629333, "sst2_roc_auc": 0.655, "hatexplain_roc_auc": 0.611, "cola_roc_auc": 0.622},
-        "lime_llm_embedding_kernel": {"type": "proposed", "mean_roc_auc": 0.627667, "sst2_roc_auc": 0.697, "hatexplain_roc_auc": 0.599, "cola_roc_auc": 0.587}
+      "gpt_4_1": {
+        "cola": 0.578,
+        "sst2": 0.578,
+        "hatexplain": 0.55
+      },
+      "gemini_3_flash": {
+        "cola": 0.544,
+        "sst2": 0.682,
+        "hatexplain": 0.659
+      }
+    },
+    "table6_generation_cost": {
+      "lime_llm": {
+        "llm_api_calls_per_instance": 1.0,
+        "samples_per_explanation": 20.0
+      },
+      "llime_generative": {
+        "llm_api_calls_per_instance": 23.666667,
+        "samples_per_explanation": 23.666667
       }
     }
   }

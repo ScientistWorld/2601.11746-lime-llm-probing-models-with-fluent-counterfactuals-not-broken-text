@@ -3,6 +3,6 @@
 # only after your turn ends.
 action: submit
 gpus: 1
-test: true
+test: false
 milestone: core_claim_plus
-notes: "Smoke test of the hardened protocol: rebuild eval sets (hidden test 400+50 per task), evaluator-owned surrogate fit with LIME-LLM and shortcut explainers on a train subset, hidden-weights/copy-scan checks, full visible train evaluation"
+notes: "Final hardening job: reference LIME-LLM alone on the enlarged hidden test (evaluator-owned surrogate fit), then seed replicate, 14B/1.5B/fewer-sample/deletion variants, surrogate refits, shortcuts and private-search checks (resumable, 3 workers on one GPU)"
