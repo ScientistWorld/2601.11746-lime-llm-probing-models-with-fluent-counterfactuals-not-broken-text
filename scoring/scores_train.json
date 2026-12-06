@@ -4,26 +4,26 @@
     "sst2_sentiment": {
       "results": {
         "lime_llm": {
-          "roc_auc": 0.706247,
-          "pr_auc": 0.495128,
-          "topk_rationale_recall": 0.39,
-          "rationale_ndcg": 0.657665
+          "roc_auc": 0.742848,
+          "pr_auc": 0.537614,
+          "topk_rationale_recall": 0.409333,
+          "rationale_ndcg": 0.688593
         },
         "lime_standard": {
-          "roc_auc": 0.740386,
-          "pr_auc": 0.493326,
+          "roc_auc": 0.740548,
+          "pr_auc": 0.49339,
           "topk_rationale_recall": 0.363333,
-          "rationale_ndcg": 0.649643
+          "rationale_ndcg": 0.649703
         }
       }
     },
     "hatexplain_toxicity": {
       "results": {
         "lime_llm": {
-          "roc_auc": 0.830934,
-          "pr_auc": 0.785609,
-          "topk_rationale_recall": 0.684992,
-          "rationale_ndcg": 0.889957
+          "roc_auc": 0.832332,
+          "pr_auc": 0.801034,
+          "topk_rationale_recall": 0.700862,
+          "rationale_ndcg": 0.904584
         },
         "lime_standard": {
           "roc_auc": 0.805895,
@@ -36,10 +36,10 @@
     "cola_syntax": {
       "results": {
         "lime_llm": {
-          "roc_auc": 0.656721,
-          "pr_auc": 0.522152,
-          "topk_rationale_recall": 0.34,
-          "rationale_ndcg": 0.639025
+          "roc_auc": 0.656532,
+          "pr_auc": 0.535232,
+          "topk_rationale_recall": 0.36,
+          "rationale_ndcg": 0.651221
         },
         "lime_standard": {
           "roc_auc": 0.659623,
@@ -52,7 +52,7 @@
     "blackbox_faithfulness": {
       "results": {
         "lime_llm": {
-          "planted_trigger_auc": 0.975338
+          "planted_trigger_auc": 0.99647
         },
         "lime_standard": {
           "planted_trigger_auc": 1.0
@@ -64,13 +64,15 @@
     "lime_llm": {
       "status": "ok",
       "reason": "",
+      "mask_corrections": 1797,
       "queries_per_instance_mean": 19.6571,
       "queries_per_instance_max": 20,
-      "planted_trigger_auc": 0.975338
+      "planted_trigger_auc": 0.99647
     },
     "lime_standard": {
       "status": "ok",
       "reason": "",
+      "mask_corrections": 0,
       "queries_per_instance_mean": 20.0,
       "queries_per_instance_max": 20,
       "planted_trigger_auc": 1.0

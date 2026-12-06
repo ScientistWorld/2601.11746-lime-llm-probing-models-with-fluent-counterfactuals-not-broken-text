@@ -4,97 +4,100 @@
     "lime_llm/main": {
       "scores": {
         "sst2_sentiment": {
-          "roc_auc": 0.706247,
-          "pr_auc": 0.495128,
-          "topk_rationale_recall": 0.39,
-          "rationale_ndcg": 0.657665
+          "roc_auc": 0.742848,
+          "pr_auc": 0.537614,
+          "topk_rationale_recall": 0.409333,
+          "rationale_ndcg": 0.688593
         },
         "hatexplain_toxicity": {
-          "roc_auc": 0.830934,
-          "pr_auc": 0.785609,
-          "topk_rationale_recall": 0.684992,
-          "rationale_ndcg": 0.889957
+          "roc_auc": 0.832332,
+          "pr_auc": 0.801034,
+          "topk_rationale_recall": 0.700862,
+          "rationale_ndcg": 0.904584
         },
         "cola_syntax": {
-          "roc_auc": 0.656721,
-          "pr_auc": 0.522152,
-          "topk_rationale_recall": 0.34,
-          "rationale_ndcg": 0.639025
+          "roc_auc": 0.656532,
+          "pr_auc": 0.535232,
+          "topk_rationale_recall": 0.36,
+          "rationale_ndcg": 0.651221
         },
         "blackbox_faithfulness": {
-          "planted_trigger_auc": 0.975338
+          "planted_trigger_auc": 0.99647
         }
       },
       "status": {
         "status": "ok",
         "reason": "",
+        "mask_corrections": 1797,
         "queries_per_instance_mean": 19.6571,
         "queries_per_instance_max": 20,
-        "planted_trigger_auc": 0.975338
+        "planted_trigger_auc": 0.99647
       }
     },
     "lime_llm/bow_kernel": {
       "scores": {
         "sst2_sentiment": {
-          "roc_auc": 0.705643,
-          "pr_auc": 0.490657,
-          "topk_rationale_recall": 0.38,
-          "rationale_ndcg": 0.654425
+          "roc_auc": 0.740524,
+          "pr_auc": 0.531532,
+          "topk_rationale_recall": 0.409333,
+          "rationale_ndcg": 0.683314
         },
         "hatexplain_toxicity": {
-          "roc_auc": 0.828998,
-          "pr_auc": 0.778589,
-          "topk_rationale_recall": 0.675862,
-          "rationale_ndcg": 0.885939
+          "roc_auc": 0.832542,
+          "pr_auc": 0.801896,
+          "topk_rationale_recall": 0.705862,
+          "rationale_ndcg": 0.904755
         },
         "cola_syntax": {
-          "roc_auc": 0.657151,
-          "pr_auc": 0.523252,
-          "topk_rationale_recall": 0.34,
-          "rationale_ndcg": 0.640169
+          "roc_auc": 0.648385,
+          "pr_auc": 0.535419,
+          "topk_rationale_recall": 0.37,
+          "rationale_ndcg": 0.6501
         },
         "blackbox_faithfulness": {
-          "planted_trigger_auc": 0.977421
+          "planted_trigger_auc": 0.99647
         }
       },
       "status": {
         "status": "ok",
         "reason": "",
+        "mask_corrections": 1797,
         "queries_per_instance_mean": 19.6571,
         "queries_per_instance_max": 20,
-        "planted_trigger_auc": 0.977421
+        "planted_trigger_auc": 0.99647
       }
     },
     "lime_llm/embedding_kernel": {
       "scores": {
         "sst2_sentiment": {
-          "roc_auc": 0.706144,
-          "pr_auc": 0.490242,
-          "topk_rationale_recall": 0.38,
-          "rationale_ndcg": 0.65662
+          "roc_auc": 0.73691,
+          "pr_auc": 0.520443,
+          "topk_rationale_recall": 0.389333,
+          "rationale_ndcg": 0.676249
         },
         "hatexplain_toxicity": {
-          "roc_auc": 0.8277,
-          "pr_auc": 0.782199,
-          "topk_rationale_recall": 0.695659,
-          "rationale_ndcg": 0.886519
+          "roc_auc": 0.828704,
+          "pr_auc": 0.800417,
+          "topk_rationale_recall": 0.700862,
+          "rationale_ndcg": 0.904179
         },
         "cola_syntax": {
-          "roc_auc": 0.649947,
-          "pr_auc": 0.520866,
-          "topk_rationale_recall": 0.34,
-          "rationale_ndcg": 0.638161
+          "roc_auc": 0.662893,
+          "pr_auc": 0.538318,
+          "topk_rationale_recall": 0.36,
+          "rationale_ndcg": 0.65397
         },
         "blackbox_faithfulness": {
-          "planted_trigger_auc": 0.975338
+          "planted_trigger_auc": 0.99647
         }
       },
       "status": {
         "status": "ok",
         "reason": "",
+        "mask_corrections": 1797,
         "queries_per_instance_mean": 19.6571,
         "queries_per_instance_max": 20,
-        "planted_trigger_auc": 0.975338
+        "planted_trigger_auc": 0.99647
       }
     }
   }
