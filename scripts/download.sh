@@ -1,45 +1,70 @@
 #!/bin/bash
-# Download all data and models needed for this environment.
+# Download all models needed for this environment (idempotent).
 #
-# Run on a node with internet access BEFORE building the container
-# or submitting compute jobs.
+# Run on a node with internet access BEFORE submitting compute jobs.
+# Every file is fetched from a pinned Hugging Face revision with curl, so the
+# script needs no Python packages and works from an empty data/downloads/.
 #
-# This script should be idempotent — safe to run multiple times.
-# It should skip files that already exist.
+# Estimated total download size: ~17 GB
+#   - black-box classifiers (BERT-base, fine-tuned), 3 x 418 MB:
+#       textattack/bert-base-uncased-SST-2, textattack/bert-base-uncased-CoLA,
+#       Hate-speech-CNERG/bert-base-uncased-hatexplain
+#     The evaluators verify these weights by SHA-256.
+#   - LLM infiller: Qwen/Qwen2.5-7B-Instruct (15 GB)
+#   - smaller infiller used in an ablation: Qwen/Qwen2.5-1.5B-Instruct (3 GB)
+#   - proximity-kernel embedder: sentence-transformers/all-mpnet-base-v2 (420 MB)
 #
-# Update the storage estimate below as you add downloads.
-#
-# Estimated total download size: 4.0 GB
-# Estimated disk usage after extraction: 4.5 GB
-#
-# Model URLs were verified with curl -I on 2026-06-02:
-# - https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct/resolve/main/config.json
-# - https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/main/config.json
+# The evaluation instances are committed (eval/train/train_set.json and the
+# hidden eval/test/test_set.json). The public raw datasets they were built
+# from are fetched by eval/test/fetch_raw.sh, which this script calls when
+# eval/test/ is present.
 
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$REPO_ROOT"
-
 mkdir -p data/downloads
 
-QWEN_DIR="data/downloads/Qwen2.5-1.5B-Instruct"
-MINILM_DIR="data/downloads/all-MiniLM-L6-v2"
+hf_fetch() {  # repo revision dest file...
+  local repo="$1" rev="$2" dest="$3"; shift 3
+  if [ -L "$dest" ] && [ ! -e "$dest" ]; then rm "$dest"; fi
+  mkdir -p "$dest"
+  local f
+  for f in "$@"; do
+    [ -s "$dest/$f" ] && continue
+    mkdir -p "$(dirname "$dest/$f")"
+    curl -sfL --retry 5 --retry-delay 5 -o "$dest/$f.part" \
+      "https://huggingface.co/$repo/resolve/$rev/$f"
+    mv "$dest/$f.part" "$dest/$f"
+  done
+}
 
-if [ -L "$QWEN_DIR" ] && [ ! -e "$QWEN_DIR" ]; then
-  rm "$QWEN_DIR"
-fi
+BERT_FILES="config.json pytorch_model.bin special_tokens_map.json tokenizer_config.json vocab.txt"
+hf_fetch textattack/bert-base-uncased-SST-2 95f0f6f859b35c8ff0863ae3cd4e2dbc702c0ae2 \
+  data/downloads/bert-base-uncased-SST-2 $BERT_FILES
+hf_fetch textattack/bert-base-uncased-CoLA 5fed03dd6bc5f0b40e86cb04cd1a16eb404ba391 \
+  data/downloads/bert-base-uncased-CoLA $BERT_FILES
+hf_fetch Hate-speech-CNERG/bert-base-uncased-hatexplain e487c81b768c7532bf474bd5e486dedea4cf3848 \
+  data/downloads/bert-base-uncased-hatexplain $BERT_FILES
 
-if [ ! -f "$QWEN_DIR/config.json" ]; then
-  huggingface-cli download Qwen/Qwen2.5-1.5B-Instruct \
-    --local-dir "$QWEN_DIR"
-fi
+hf_fetch sentence-transformers/all-mpnet-base-v2 e8c3b32edf5434bc2275fc9bab85f82640a19130 \
+  data/downloads/all-mpnet-base-v2 \
+  1_Pooling/config.json config.json config_sentence_transformers.json data_config.json \
+  model.safetensors modules.json sentence_bert_config.json special_tokens_map.json \
+  tokenizer.json tokenizer_config.json vocab.txt
 
-if [ -L "$MINILM_DIR" ] && [ ! -e "$MINILM_DIR" ]; then
-  rm "$MINILM_DIR"
-fi
+hf_fetch Qwen/Qwen2.5-7B-Instruct a09a35458c702b33eeacc393d103063234e8bc28 \
+  data/downloads/Qwen2.5-7B-Instruct \
+  LICENSE config.json generation_config.json merges.txt model.safetensors.index.json \
+  tokenizer.json tokenizer_config.json vocab.json \
+  model-00001-of-00004.safetensors model-00002-of-00004.safetensors \
+  model-00003-of-00004.safetensors model-00004-of-00004.safetensors
 
-if [ ! -f "$MINILM_DIR/config.json" ]; then
-  huggingface-cli download sentence-transformers/all-MiniLM-L6-v2 \
-    --local-dir "$MINILM_DIR"
+hf_fetch Qwen/Qwen2.5-1.5B-Instruct 989aa7980e4cf806f80c7fef2b1adb7bc71aa306 \
+  data/downloads/Qwen2.5-1.5B-Instruct \
+  LICENSE config.json generation_config.json merges.txt model.safetensors \
+  tokenizer.json tokenizer_config.json vocab.json
+
+if [ -f eval/test/fetch_raw.sh ]; then
+  bash eval/test/fetch_raw.sh
 fi

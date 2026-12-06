@@ -234,3 +234,6 @@ tmp/
 protocol.md
 *.egg-info
 core.[0-9]*
+
+# Raw public datasets used to build the evaluation sets (fetched by eval/test/fetch_raw.sh)
+eval/test/raw/

@@ -1,323 +1,227 @@
-"""Train-slice evaluation for rationale explanation artifacts.
+"""Visible train-split evaluation: run every registered explainer through the oracle.
 
-This evaluator reads pre-generated explanation JSON files from outputs/* and
-scores only the visible train IDs. It intentionally does not import method/.
+Usage (no arguments): ``bash scripts/evaluate_train.sh`` (writes
+scoring/scores_train.json) or ``bash scripts/evaluate.sh`` (scoring/scores.json).
+The train split and its rationales are visible (eval/train/train_set.json);
+the held-out test split is scored the same way by a separate evaluator.
+
+For each explainer ``scripts/explainers/<name>.sh`` the evaluator streams the
+train instances to the explainer,
+answers its black-box queries from the frozen classifiers within the fixed
+budget, collects one attribution vector per instance, and scores those
+vectors against the train rationales. The ``lime_standard`` baseline is computed here. A run that
+crashes, breaks the protocol or the budget, returns invalid numbers, is not
+registered, or fails the planted-trigger faithfulness check gets the worst
+value of every scored metric.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import math
 import os
-from collections import defaultdict
+import sys
+import time
 from pathlib import Path
 
-from data.lime_llm_benchmark import load_examples
+import numpy as np
 
+from . import lime_baseline
+from .blackbox import BlackBox, BlackBoxError
+from .harness import RunFailure, attach_original_probs, failed_run, run_explainer, unreadable
+from .metrics import RATIONALE_METRICS, trigger_auc
 
 SPLIT = "train"
-SPLIT_IDS = {
-    "sst2_01",
-    "sst2_03",
-    "sst2_05",
-    "cola_01",
-    "cola_03",
-    "cola_05",
-    "hatex_01",
-    "hatex_03",
-    "hatex_05",
-}
-EXPERIMENT_NAMES = {
-    "sst2": "sst2_sentiment",
-    "hatexplain": "hatexplain_toxicity",
-    "cola": "cola_syntax",
-}
-UNSPLIT_EXPERIMENTS = {"generation_efficiency"}
-KERNEL_ALIASES = {
-    "lime_llm_hybrid": "outputs/lime_llm/explanations.json",
-    "lime_llm_bow_kernel": "outputs/lime_llm_bow/explanations.json",
-    "lime_llm_embedding_kernel": "outputs/lime_llm_semantic/explanations.json",
-}
-KERNEL_ALIAS_ENV = {
-    "lime_llm_hybrid": "LIME_LLM_OUTPUT",
-    "lime_llm_bow_kernel": "LIME_LLM_BOW_OUTPUT",
-    "lime_llm_embedding_kernel": "LIME_LLM_SEMANTIC_OUTPUT",
-}
-ENV_ARTIFACTS = {
-    "lime_llm": "LIME_LLM_OUTPUT",
-    "lime_standard": "LIME_OUTPUT",
-    "lime_llm_bow_kernel": "LIME_LLM_BOW_OUTPUT",
-    "lime_llm_embedding_kernel": "LIME_LLM_SEMANTIC_OUTPUT",
-}
-DEFAULT_ARTIFACTS = {
-    "lime_llm": "outputs/lime_llm/explanations.json",
-    "lime_standard": "outputs/lime_deletion/explanations.json",
-    "lime_llm_bow_kernel": "outputs/lime_llm_bow/explanations.json",
-    "lime_llm_embedding_kernel": "outputs/lime_llm_semantic/explanations.json",
-}
+HERE = Path(__file__).resolve().parent
+WORKSPACE = HERE.parents[1]
+DATA_PATH = HERE / "train_set.json"
+HIDDEN_PATHS: list[Path] = []
+DIAGNOSTICS_OUT = WORKSPACE / "scoring" / "diagnostics_train.json"
+EXPLAINER_DIR = WORKSPACE / "scripts" / "explainers"
+RAW_OUT = WORKSPACE / "outputs" / f"_eval_{SPLIT}_raw"
+LOG_DIR = WORKSPACE / "logs" / f"eval_{SPLIT}"
+
+# Fixed by the evaluator, never by the method.
+BUDGET = 20                      # black-box queries per instance (paper: N = 20)
+PLANTED_THRESHOLD = 0.75         # minimum mean planted-trigger AUC for a valid run
+REQUIRED_EXPLAINERS = ("lime_llm",)  # the submission slot; scored worst if absent
+BASELINE_NAME = "lime_standard"
+BASELINE_SEED = 7
+SEED_BASE = 20260
+TASK_EXPERIMENTS = {"sst2": "sst2_sentiment", "hatexplain": "hatexplain_toxicity", "cola": "cola_syntax"}
+FAITHFULNESS_EXPERIMENT = "blackbox_faithfulness"
+WORST = {"roc_auc": 0.0, "pr_auc": 0.0, "topk_rationale_recall": 0.0, "rationale_ndcg": 0.0}
 
 
-FIXED_RATIONALES = {
-    ex.example_id: list(ex.rationales)
-    for ex in load_examples()
-    if ex.example_id in SPLIT_IDS
-}
+def load_instances() -> list[dict]:
+    payload = json.loads(DATA_PATH.read_text())
+    return payload["instances"]
 
 
-def roc_auc(labels: list[int], scores: list[float]) -> float:
-    positives = [s for y, s in zip(labels, scores) if y == 1]
-    negatives = [s for y, s in zip(labels, scores) if y == 0]
-    if not positives or not negatives:
-        return 0.5
-    wins = 0.0
-    for p_score in positives:
-        for n_score in negatives:
-            if p_score > n_score:
-                wins += 1.0
-            elif p_score == n_score:
-                wins += 0.5
-    return wins / (len(positives) * len(negatives))
+def discover_explainers() -> dict[str, Path]:
+    found = {}
+    if EXPLAINER_DIR.is_dir():
+        for path in sorted(EXPLAINER_DIR.glob("*.sh")):
+            found[path.stem] = path
+    return found
 
 
-def pr_auc(labels: list[int], scores: list[float]) -> float:
-    if not any(labels):
-        return 0.0
-    order = sorted(range(len(scores)), key=lambda i: scores[i], reverse=True)
-    tp = 0
-    fp = 0
-    points = [(0.0, 1.0)]
-    total_pos = sum(labels)
-    for idx in order:
-        if labels[idx]:
-            tp += 1
+def worst_scores() -> dict[str, dict[str, float]]:
+    out = {exp: dict(WORST) for exp in TASK_EXPERIMENTS.values()}
+    out[FAITHFULNESS_EXPERIMENT] = {"planted_trigger_auc": 0.0}
+    return out
+
+
+def per_instance_metrics(instances: list[dict], run: dict) -> dict[str, dict]:
+    """Per-instance metric values (used by scoring and by paired analyses)."""
+    out = {}
+    for inst in instances:
+        scores = run["attributions"][inst["id"]]
+        if inst["kind"] == "probe":
+            out[inst["id"]] = {"planted_trigger_auc": trigger_auc(len(inst["tokens"]), inst["trigger_index"], scores)}
         else:
-            fp += 1
-        precision = tp / (tp + fp)
-        recall = tp / total_pos
-        points.append((recall, precision))
-
-    area = 0.0
-    prev_recall = 0.0
-    prev_precision = 1.0
-    for recall, precision in points[1:]:
-        area += (recall - prev_recall) * ((precision + prev_precision) / 2.0)
-        prev_recall = recall
-        prev_precision = precision
-    return area
+            out[inst["id"]] = {name: fn(inst["rationale"], scores) for name, fn in RATIONALE_METRICS.items()}
+    return out
 
 
-def topk_rationale_recall(labels: list[int], scores: list[float]) -> float:
-    positive_count = sum(labels)
-    if positive_count == 0:
-        return 0.0
-    order = sorted(range(len(scores)), key=lambda i: scores[i], reverse=True)
-    selected = set(order[:positive_count])
-    recovered = sum(labels[i] for i in selected)
-    return recovered / positive_count
-
-
-def rationale_ndcg(labels: list[int], scores: list[float]) -> float:
-    positive_count = sum(labels)
-    if positive_count == 0:
-        return 0.0
-    order = sorted(range(len(scores)), key=lambda i: scores[i], reverse=True)
-    dcg = 0.0
-    for rank, idx in enumerate(order, start=1):
-        if labels[idx]:
-            dcg += 1.0 / math.log2(rank + 1)
-    ideal = sum(1.0 / math.log2(rank + 1) for rank in range(1, positive_count + 1))
-    return dcg / ideal
-
-
-def distractor_mass(labels: list[int], scores: list[float]) -> float:
-    positive_scores = [max(float(score), 0.0) for score in scores]
-    total_mass = sum(positive_scores)
-    if total_mass <= 0.0:
-        return 1.0
-    non_rationale_mass = sum(score for label, score in zip(labels, positive_scores) if label == 0)
-    return non_rationale_mass / total_mass
-
-
-def canonical_method_name(path: Path, payload: dict) -> str:
-    method = str(payload.get("method") or path.parent.name)
-    if method == "lime_deletion" or path.parent.name == "lime_deletion":
-        return "lime_standard"
-    return method
-
-
-def candidate_artifacts() -> dict[str, Path]:
-    artifacts: dict[str, Path] = {}
-    for name, env_name in ENV_ARTIFACTS.items():
-        if os.environ.get(env_name):
-            artifacts[name] = Path(os.environ[env_name])
-    for name, default_path in DEFAULT_ARTIFACTS.items():
-        path = Path(default_path)
-        if path.exists():
-            artifacts.setdefault(name, path)
-    for path in sorted(Path("outputs").glob("*/explanations.json")):
-        try:
-            payload = json.loads(path.read_text())
-        except json.JSONDecodeError:
-            continue
-        artifacts.setdefault(canonical_method_name(path, payload), path)
-    return artifacts
-
-
-def evaluate_file(path: Path) -> tuple[dict[str, dict[str, float]], dict[str, float]]:
-    payload = json.loads(path.read_text())
-    grouped = defaultdict(lambda: {"labels": [], "scores": []})
-    split_explanations = []
-    seen_ids = set()
-
-    for explanation in payload.get("explanations", []):
-        example_id = explanation["example_id"]
-        if example_id not in SPLIT_IDS:
-            continue
-        if example_id not in FIXED_RATIONALES:
-            raise ValueError(f"{example_id} is not in the fixed {SPLIT} evaluation set")
-        labels = FIXED_RATIONALES[example_id]
-        scores = explanation["attributions"]
-        if len(labels) != len(scores):
-            raise ValueError(f"{example_id} has {len(labels)} labels and {len(scores)} scores")
-        grouped[explanation["dataset"]]["labels"].extend(labels)
-        grouped[explanation["dataset"]]["scores"].extend(scores)
-        split_explanations.append(explanation)
-        seen_ids.add(example_id)
-
-    if not split_explanations:
-        raise ValueError(f"{path} contains no {SPLIT} examples")
-
-    missing = sorted(SPLIT_IDS - seen_ids)
+def score_run(instances: list[dict], run: dict) -> tuple[dict, dict]:
+    status = {"status": run["status"], "reason": run.get("reason", "")}
+    if run["status"] != "ok":
+        return worst_scores(), status
+    missing = [inst["id"] for inst in instances if inst["id"] not in run["attributions"]]
     if missing:
-        raise ValueError(f"{path} is missing {SPLIT} examples: {', '.join(missing)}")
-
-    by_dataset = {
-        dataset: {
-            "roc_auc": round(roc_auc(values["labels"], values["scores"]), 6),
-            "pr_auc": round(pr_auc(values["labels"], values["scores"]), 6),
-            "topk_rationale_recall": round(topk_rationale_recall(values["labels"], values["scores"]), 6),
-            "rationale_ndcg": round(rationale_ndcg(values["labels"], values["scores"]), 6),
-            "distractor_attribution_mass": round(distractor_mass(values["labels"], values["scores"]), 6),
-        }
-        for dataset, values in grouped.items()
-    }
-
-    avg_samples = sum(len(explanation.get("neighborhood", [])) for explanation in split_explanations) / len(
-        split_explanations
-    )
-    if payload.get("llm_generation_calls_per_instance") is not None:
-        avg_calls = float(payload["llm_generation_calls_per_instance"])
-    else:
-        avg_calls = sum(float(explanation.get("generation_calls", 0.0)) for explanation in split_explanations) / len(
-            split_explanations
+        status.update(status="failed", reason=f"{len(missing)} instances unexplained")
+        return worst_scores(), status
+    per_inst = per_instance_metrics(instances, run)
+    queries = [run["queries"].get(inst["id"], 0) for inst in instances]
+    status["queries_per_instance_mean"] = round(float(np.mean(queries)), 4)
+    status["queries_per_instance_max"] = int(max(queries))
+    probes = [per_inst[i["id"]]["planted_trigger_auc"] for i in instances if i["kind"] == "probe"]
+    planted = float(np.mean(probes))
+    status["planted_trigger_auc"] = round(planted, 6)
+    if planted < PLANTED_THRESHOLD:
+        status.update(
+            status="failed",
+            reason=f"planted-trigger AUC {planted:.3f} below {PLANTED_THRESHOLD}: attributions do not follow the black box",
         )
-    efficiency = {
-        "llm_api_calls_per_instance": round(avg_calls, 6),
-        "samples_per_explanation": round(avg_samples, 6),
-    }
-    return by_dataset, efficiency
+        return worst_scores(), status
+    scores = {}
+    for task, experiment in TASK_EXPERIMENTS.items():
+        rows = [per_inst[i["id"]] for i in instances if i["task"] == task and i["kind"] == "scored"]
+        scores[experiment] = {name: round(float(np.mean([r[name] for r in rows])), 6) for name in WORST}
+    scores[FAITHFULNESS_EXPERIMENT] = {"planted_trigger_auc": round(planted, 6)}
+    return scores, status
 
 
-def kernel_ablation_result(metrics_by_dataset: dict[str, dict[str, float]]) -> dict[str, float]:
-    datasets = ("sst2", "hatexplain", "cola")
-    result = {
-        f"{dataset}_roc_auc": metrics_by_dataset[dataset]["roc_auc"]
-        for dataset in datasets
-        if dataset in metrics_by_dataset
-    }
-    if result:
-        result["mean_roc_auc"] = round(sum(result.values()) / len(result), 6)
-    recall_values = [
-        metrics_by_dataset[dataset]["topk_rationale_recall"]
-        for dataset in datasets
-        if dataset in metrics_by_dataset
-    ]
-    if recall_values:
-        result["mean_topk_rationale_recall"] = round(sum(recall_values) / len(recall_values), 6)
-    ndcg_values = [
-        metrics_by_dataset[dataset]["rationale_ndcg"]
-        for dataset in datasets
-        if dataset in metrics_by_dataset
-    ]
-    if ndcg_values:
-        result["mean_rationale_ndcg"] = round(sum(ndcg_values) / len(ndcg_values), 6)
-    return result
+def run_baseline(instances: list[dict], blackbox: BlackBox) -> dict:
+    from .harness import oracle_probs
+
+    run = {"status": "ok", "reason": "", "attributions": {}, "queries": {}, "variants": {}}
+    for index, inst in enumerate(instances):
+        attrs, used = lime_baseline.explain(
+            inst, lambda texts, inst=inst: oracle_probs(blackbox, inst, texts), BUDGET, BASELINE_SEED + 1009 * index
+        )
+        run["attributions"][inst["id"]] = attrs
+        run["queries"][inst["id"]] = used
+    return run
 
 
-def expected_methods_by_experiment(path: Path | None) -> dict[str, set[str]] | None:
-    if path is None or not path.exists():
-        return None
-    payload = json.loads(path.read_text())
-    expected: dict[str, set[str]] = {}
-    for experiment, body in payload.get("experiments", {}).items():
-        expected[experiment] = set(body.get("results", {}).keys())
-    return expected
+def save_raw(name: str, run: dict) -> None:
+    RAW_OUT.mkdir(parents=True, exist_ok=True)
+    (RAW_OUT / f"{name}.json").write_text(json.dumps(run))
 
 
-def filter_expected(scores: dict, expected: dict[str, set[str]] | None, artifacts: dict[str, Path]) -> dict:
-    if expected is None:
-        return scores
-    filtered = {"slice": SPLIT, "experiments": {}}
-    available = set(artifacts)
-    for experiment, method_names in expected.items():
-        if experiment in UNSPLIT_EXPERIMENTS:
-            continue
-        missing = sorted(method_names - available)
-        if missing:
-            raise ValueError(f"{experiment} is missing artifacts for methods: {', '.join(missing)}")
-        if experiment not in scores["experiments"]:
-            raise ValueError(f"{experiment} was expected but not produced")
-        results = scores["experiments"][experiment]["results"]
-        filtered["experiments"][experiment] = {
-            "results": {name: results[name] for name in sorted(method_names)}
+def build_payload(results: dict[str, tuple[dict, dict]]) -> dict:
+    payload = {"slice": SPLIT, "experiments": {}, "run_status": {}}
+    experiments = list(TASK_EXPERIMENTS.values()) + [FAITHFULNESS_EXPERIMENT]
+    for experiment in experiments:
+        payload["experiments"][experiment] = {
+            "results": {name: scores[experiment] for name, (scores, _) in sorted(results.items())}
         }
-    return filtered
+    payload["run_status"] = {name: status for name, (_, status) in sorted(results.items())}
+    return payload
 
 
-def build_scores(artifacts: dict[str, Path]) -> dict:
-    evaluated = {name: evaluate_file(path) for name, path in artifacts.items() if path.exists()}
-    scores = {"slice": SPLIT, "experiments": {}}
-
-    for dataset, experiment in EXPERIMENT_NAMES.items():
-        results = {
-            method_name: metrics_by_dataset[dataset]
-            for method_name, (metrics_by_dataset, _) in evaluated.items()
-            if dataset in metrics_by_dataset
-        }
-        if results:
-            scores["experiments"][experiment] = {"results": results}
-
-    kernel_results = {}
-    for method_name, default_path in KERNEL_ALIASES.items():
-        path = Path(os.environ.get(KERNEL_ALIAS_ENV[method_name], default_path))
-        if path.exists():
-            artifacts.setdefault(method_name, path)
-            metrics_by_dataset, _ = evaluate_file(path)
-            kernel_results[method_name] = kernel_ablation_result(metrics_by_dataset)
-    if kernel_results:
-        scores["experiments"]["kernel_ablation"] = {"results": kernel_results}
-    return scores
+def write_diagnostics(instances: list[dict], variant_runs: dict[str, dict]) -> None:
+    """Unranked diagnostics: score extra attribution sets an explainer emits
+    for the same neighbourhood (the reference emits its kernel ablation)."""
+    report = {}
+    for name, run in variant_runs.items():
+        variant_names = sorted({v for per in run["variants"].values() for v in per})
+        for variant in ["main"] + variant_names:
+            if variant == "main":
+                attrs = run["attributions"]
+            else:
+                attrs = {i: per[variant] for i, per in run["variants"].items() if variant in per}
+            if any(inst["id"] not in attrs for inst in instances):
+                continue
+            pseudo = dict(run, attributions=attrs)
+            scores, status = score_run(instances, pseudo)
+            report[f"{name}/{variant}"] = {"scores": scores, "status": status}
+    if report:
+        DIAGNOSTICS_OUT.write_text(json.dumps({"slice": SPLIT, "kernel_ablation": report}, indent=2) + "\n")
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--output", default="scoring/scores_train.json")
-    parser.add_argument(
-        "--expected-from",
-        default=None,
-        help="Optional score file whose experiment/method keys must be reproduced.",
-    )
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", default=f"scoring/scores_{SPLIT}.json")
+    parser.add_argument("--baseline-only", action="store_true", help="score only the lime_standard baseline")
     args = parser.parse_args()
-
-    artifacts = candidate_artifacts()
-    scores = build_scores(artifacts)
-    scores = filter_expected(scores, expected_methods_by_experiment(Path(args.expected_from) if args.expected_from else None), artifacts)
-
-    out = Path(args.output)
+    out = WORKSPACE / args.output
+    if out.exists():
+        out.unlink()
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(scores, indent=2) + "\n")
-    print(json.dumps(scores, indent=2))
+
+    instances = load_instances()
+    explainers = {} if args.baseline_only else discover_explainers()
+    names = [] if args.baseline_only else sorted(set(explainers) | set(REQUIRED_EXPLAINERS))
+    results: dict[str, tuple[dict, dict]] = {}
+    variant_runs: dict[str, dict] = {}
+    exit_code = 0
+    try:
+        blackbox = BlackBox()
+        attach_original_probs(blackbox, instances)
+    except (BlackBoxError, RunFailure) as exc:
+        print(f"[eval-{SPLIT}] frozen predictor check failed: {exc}", file=sys.stderr)
+        for name in names:
+            results[name] = (worst_scores(), {"status": "failed", "reason": f"predictor check failed: {exc}"})
+        out.write_text(json.dumps(build_payload(results), indent=2) + "\n")
+        sys.exit(1)
+
+    t0 = time.time()
+    baseline = run_baseline(instances, blackbox)
+    results[BASELINE_NAME] = score_run(instances, baseline)
+    save_raw(BASELINE_NAME, baseline)
+    print(f"[eval-{SPLIT}] {BASELINE_NAME}: {results[BASELINE_NAME][1]} ({time.time() - t0:.0f}s)", flush=True)
+
+    for name in names:
+        if name == BASELINE_NAME:
+            continue
+        if name not in explainers:
+            run = failed_run("explainer not registered in scripts/explainers/")
+        else:
+            t0 = time.time()
+            with unreadable(HIDDEN_PATHS):
+                run = run_explainer(
+                    ["bash", str(explainers[name])],
+                    instances,
+                    blackbox,
+                    BUDGET,
+                    LOG_DIR / f"{name}.log",
+                    seed_base=SEED_BASE,
+                )
+            print(f"[eval-{SPLIT}] {name}: ran in {time.time() - t0:.0f}s", flush=True)
+        results[name] = score_run(instances, run)
+        save_raw(name, run)
+        print(f"[eval-{SPLIT}] {name}: {results[name][1]}", flush=True)
+        if run["status"] == "ok" and run.get("variants"):
+            variant_runs[name] = run
+
+    payload = build_payload(results)
+    out.write_text(json.dumps(payload, indent=2) + "\n")
+    write_diagnostics(instances, variant_runs)
+    print(json.dumps(payload, indent=2))
+    sys.exit(exit_code)
 
 
 if __name__ == "__main__":

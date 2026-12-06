@@ -1,15 +1,15 @@
 #!/bin/bash
-# Visible train-slice evaluation for pre-generated explanation artifacts.
+# Visible train-split evaluation. No arguments.
 #
-# Mirrors scripts/evaluate.sh's no-argument contract, but writes
-# scoring/scores_train.json and uses eval/train/.
+# Same protocol and metrics as the hidden test, on the visible split in
+# eval/train/train_set.json. Writes scoring/scores_train.json and the
+# unranked kernel-ablation diagnostics in scoring/diagnostics_train.json.
 
 set -euo pipefail
 
 cd /home/user
 
 mkdir -p scoring
+rm -f scoring/scores_train.json
 
-python -m eval.train.evaluate \
-  --expected-from scoring/scores.json \
-  --output scoring/scores_train.json
+python -m eval.train.evaluate --output scoring/scores_train.json

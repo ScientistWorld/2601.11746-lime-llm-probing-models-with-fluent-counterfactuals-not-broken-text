@@ -1,31 +1,18 @@
 #!/bin/bash
-# Evaluation script — the standard way to evaluate work in this environment.
+# Standard evaluation on the visible split. No arguments.
 #
-# This script must be SELF-CONTAINED using only code in eval/.
-# Do NOT import from method/ — evaluate.sh must work even when the
-# paper's method code is hidden from a scientist agent.
-#
-# Design it so that anyone following the same output format can run
-# this script to evaluate their results.
-#
-# OUTPUT CONTRACT: This script MUST write scoring/scores.json containing
-# a JSON dict nested by experiment, e.g.:
-#   {"imagenet_classification": {"top1_accuracy": 82.1, "top5_accuracy": 94.8}}
-# Experiment and metric names must match the keys in scoring/reference.json.
-# This file is read by the system for automated comparison.
-#
-# Example usage:
-#   bash scripts/evaluate.sh
-#
-# Called from run.sh after training, or independently.
+# Self-contained in eval/: the evaluator launches every explainer registered
+# in scripts/explainers/ (each a black-box explainer speaking the oracle
+# protocol described in briefing/evaluation.md), answers its queries from the
+# frozen classifiers within the fixed budget, computes the lime_standard
+# baseline itself, and scores the returned attributions against rationales.
+# Writes scoring/scores.json.
 
 set -euo pipefail
 
 cd /home/user
 
 mkdir -p scoring
+rm -f scoring/scores.json
 
-python -m eval.evaluate_explanations \
-  --lime-llm "${LIME_LLM_OUTPUT:-outputs/lime_llm/explanations.json}" \
-  --lime "${LIME_OUTPUT:-outputs/lime_deletion/explanations.json}" \
-  --output scoring/scores.json
+python -m eval.train.evaluate --output scoring/scores.json

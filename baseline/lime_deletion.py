@@ -1,112 +1,82 @@
-"""Standard deletion-based LIME baseline for the benchmark."""
+"""Standard text LIME as a black-box explainer (agent-side copy of the baseline).
+
+The scored ``lime_standard`` rows are computed inside the evaluators
+(eval/*/lime_baseline.py) so the comparison point is fixed. This module is the
+same algorithm written against the oracle protocol, as a minimal example of an
+explainer and a starting point for experiments. Register it by adding a
+script to scripts/explainers/ (e.g. ``exec python -m baseline.lime_deletion``).
+
+Official LimeTextExplainer defaults: bag-of-words features (removing a word
+removes all occurrences), deletion perturbations that keep punctuation,
+number of removed words uniform in 1..d-1, cosine distance x100 with kernel
+width 25, weighted Ridge(alpha=1) on all features.
+"""
 
 from __future__ import annotations
 
-import argparse
-import json
-import random
-from pathlib import Path
+import numpy as np
 
-from data.lime_llm_benchmark import detokenize, load_examples, predict_proba, predicted_label, tokenize
+from method.oracle_client import OracleClient
 
-
-def sample_masks(n_tokens: int, n_samples: int, rng: random.Random) -> list[list[int]]:
-    masks: list[list[int]] = []
-    seen: set[tuple[int, ...]] = set()
-    while len(masks) < n_samples:
-        mask = [1 if rng.random() < 0.5 else 0 for _ in range(n_tokens)]
-        if not any(mask):
-            continue
-        key = tuple(mask)
-        if key not in seen:
-            seen.add(key)
-            masks.append(mask)
-    return masks
+KERNEL_WIDTH = 25.0
 
 
-def cosine_mask(mask: list[int]) -> float:
-    kept = sum(mask)
-    return kept / ((len(mask) * kept) ** 0.5) if kept else 0.0
+def is_feature_token(token: str) -> bool:
+    return any(ch.isalpha() for ch in token) and not token.startswith("<")
 
 
-def weighted_linear_attribution(masks: list[list[int]], y: list[float], weights: list[float]) -> list[float]:
-    design = [[1.0] + [float(v) for v in mask] for mask in masks]
-    dim = len(design[0])
-    xtx = [[0.0 for _ in range(dim)] for _ in range(dim)]
-    xty = [0.0 for _ in range(dim)]
-    for row, target, weight in zip(design, y, weights):
-        w = weight + 1e-6
-        for i in range(dim):
-            xty[i] += row[i] * target * w
-            for j in range(dim):
-                xtx[i][j] += row[i] * row[j] * w
-    for i in range(1, dim):
-        xtx[i][i] += 1e-3
-    coef = solve_linear_system(xtx, xty)
-    return [abs(float(v)) for v in coef[1:]]
+def join_tokens(task: str, tokens: list[str]) -> str:
+    if task != "cola":
+        return " ".join(tokens)
+    text = ""
+    for tok in tokens:
+        if not text:
+            text = tok
+        elif tok in {".", ",", "!", "?", ";", ":"} or tok.startswith("'"):
+            text += tok
+        else:
+            text += " " + tok
+    return text
 
 
-def solve_linear_system(a: list[list[float]], b: list[float]) -> list[float]:
-    n = len(b)
-    aug = [row[:] + [rhs] for row, rhs in zip(a, b)]
-    for col in range(n):
-        pivot = max(range(col, n), key=lambda r: abs(aug[r][col]))
-        aug[col], aug[pivot] = aug[pivot], aug[col]
-        if abs(aug[col][col]) < 1e-12:
-            aug[col][col] = 1e-12
-        scale = aug[col][col]
-        aug[col] = [v / scale for v in aug[col]]
-        for row in range(n):
-            if row == col:
-                continue
-            factor = aug[row][col]
-            aug[row] = [v - factor * p for v, p in zip(aug[row], aug[col])]
-    return [aug[i][-1] for i in range(n)]
-
-
-def explain_one(example, n_samples: int, seed: int) -> dict:
-    rng = random.Random(seed)
-    tokens = tokenize(example.text)
-    label = predicted_label(example.dataset, example.text)
-    masks = sample_masks(len(tokens), n_samples, rng)
-    rows = []
-    scores = []
-    weights = []
-    for mask in masks:
-        # Standard text LIME deletes word features; punctuation is not a
-        # reliable anchor for a fluent sentence after arbitrary word deletion.
-        perturbed = [tok for tok, keep in zip(tokens, mask) if keep and tok.isalpha()]
-        text = detokenize(perturbed)
-        probs = predict_proba(example.dataset, text)
-        rows.append({"mask": mask, "text": text, "probs": probs})
-        scores.append(probs[label])
-        weights.append(cosine_mask(mask))
-    return {
-        "example_id": example.example_id,
-        "dataset": example.dataset,
-        "text": example.text,
-        "label": example.label,
-        "predicted_label": label,
-        "tokens": tokens,
-        "rationales": list(example.rationales),
-        "attributions": weighted_linear_attribution(masks, scores, weights),
-        "neighborhood": rows,
-    }
+def explain(inst) -> list[float]:
+    vocab: list[str] = []
+    feature_of: list[int | None] = []
+    for tok in inst.tokens:
+        if is_feature_token(tok):
+            if tok.lower() not in vocab:
+                vocab.append(tok.lower())
+            feature_of.append(vocab.index(tok.lower()))
+        else:
+            feature_of.append(None)
+    d = len(vocab)
+    if d < 2:
+        return [0.0] * len(inst.tokens)
+    rng = np.random.RandomState(inst.seed)
+    n = inst.budget
+    data = np.ones((n + 1, d))
+    for row, size in enumerate(rng.randint(1, d, n), start=1):
+        data[row, rng.choice(d, size, replace=False)] = 0
+    texts = [
+        join_tokens(inst.task, [t for t, f in zip(inst.tokens, feature_of) if f is None or data[r, f] == 1])
+        for r in range(1, n + 1)
+    ]
+    probs = inst.query(texts)
+    label = inst.predicted_label
+    y = np.array([inst.original_probs[label]] + [p[label] for p in probs])
+    cos = data.sum(1) / (np.linalg.norm(data, axis=1) * np.sqrt(d))
+    w = np.sqrt(np.exp(-(((1 - cos) * 100) ** 2) / KERNEL_WIDTH ** 2))
+    xm = (w[:, None] * data).sum(0) / w.sum()
+    ym = (w * y).sum() / w.sum()
+    xc, yc = data - xm, y - ym
+    coef = np.linalg.solve(xc.T @ (xc * w[:, None]) + np.eye(d), xc.T @ (w * yc))
+    return [float(coef[f]) if f is not None else 0.0 for f in feature_of]
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--output", default="outputs/lime_deletion/explanations.json")
-    parser.add_argument("--samples", type=int, default=80)
-    parser.add_argument("--seed", type=int, default=7)
-    parser.add_argument("--datasets", default="sst2,cola,hatexplain")
-    args = parser.parse_args()
-    selected = set(args.datasets.split(","))
-    examples = [ex for ex in load_examples() if ex.dataset in selected]
-    explanations = [explain_one(ex, args.samples, args.seed + i * 991) for i, ex in enumerate(examples)]
-    out = Path(args.output)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({"method": "lime_deletion", "explanations": explanations}, indent=2))
+    client = OracleClient()
+    for inst in client.instances():
+        client.explain(explain(inst))
 
 
 if __name__ == "__main__":

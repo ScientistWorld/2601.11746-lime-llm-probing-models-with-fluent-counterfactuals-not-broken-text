@@ -1,24 +1,16 @@
 #!/bin/bash
-# Run a baseline method from the paper.
+# The paper's black-box baseline, standard text LIME (official defaults:
+# bag-of-words deletion, cosine kernel width 25, Ridge alpha 1), at the same
+# 20-query budget as LIME-LLM.
 #
-# Baselines are simple reference methods the paper compares against. 
-# Implement this only if applicable, i.e. the paper has baselines.
-# You do not need to implement all baselines to begin — 
-# just enough to validate that the evaluation pipeline works 
-# and provide a reference point. You can decide to expand more baselines later.
-# Each baseline must be actually run and scored through evaluate.sh
-# so the numbers are verified, not self-reported.
-# You can decide what this baseline script should do yourself.
-#
-# Usage:
-#   bash scripts/baseline.sh
+# The scored `lime_standard` rows are computed by the evaluators themselves
+# (eval/train/lime_baseline.py, eval/test/lime_baseline.py) so the comparison
+# point cannot be changed by a method. This script scores only the baseline on
+# the visible split and prints it.
 
 set -euo pipefail
 
 cd /home/user
 
-mkdir -p outputs/lime_deletion
-python -m baseline.lime_deletion \
-  --output outputs/lime_deletion/explanations.json \
-  --samples "${LIME_SAMPLES:-80}" \
-  --seed "${SEED:-7}"
+mkdir -p tmp
+python -m eval.train.evaluate --baseline-only --output tmp/baseline_scores_train.json

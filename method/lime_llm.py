@@ -1,562 +1,459 @@
-"""Faithful small-scale implementation of the LIME-LLM protocol.
+"""LIME-LLM: local explanations from fluent, hypothesis-driven counterfactuals.
 
-This implements the paper's computational steps: sample binary masks, generate
-exactly one fluent infill per mask under neutral or boundary intent while
-preserving anchor tokens verbatim, query a black-box classifier, weight samples
-with a hybrid lexical/semantic proximity kernel, and fit a weighted local
-linear surrogate whose coefficients are token attributions.
+Implements the paper's computational steps for one black-box instance:
+
+1. Sample unique binary masks over the word tokens (punctuation and
+   placeholders stay as fixed anchors). Half the budget uses neutral masks,
+   half uses boundary masks that preferentially mask tokens with high prior
+   attribution ("intelligent masking"); the prior comes from the LLM.
+2. Single Mask - Single Sample: for every mask, the LLM writes exactly one
+   infill. Kept tokens are copied verbatim; only masked slots are generated.
+   Neutral infill keeps the predicted label, boundary infill pushes toward a
+   counterfactual label and forbids reusing the removed words or synonyms.
+3. Query the black box once per generated text (N = 20 by default).
+4. Weight samples with the hybrid proximity kernel
+   0.5 * (bag-of-words cosine + sentence-embedding cosine).
+5. Fit a weighted ridge surrogate on the masks; its coefficients for the
+   predicted class are the token attributions.
+
+Runs as an explainer under the evaluator's oracle protocol
+(``scripts/explainers/lime_llm.sh``); the black box is reachable only
+through the oracle.
 """
 
 from __future__ import annotations
 
 import argparse
-import json
+import collections
 import math
+import os
 import random
 import re
-from pathlib import Path
-from typing import Protocol, Sequence
+import sys
 
-from data.lime_llm_benchmark import LABELS, detokenize, load_examples, predict_proba, predicted_label, tokenize
+import numpy as np
 
+from method.oracle_client import Instance, OracleClient
 
-NEUTRAL_REPLACEMENTS = {
-    "dull": "ordinary", "predictable": "familiar", "painfully": "noticeably", "slow": "steady",
-    "charming": "polished", "glow": "work", "clever": "careful", "terrible": "uneven",
-    "warm": "gentle", "funny": "lively", "honest": "plain", "awful": "weak",
-    "insightful": "thoughtful", "graceful": "measured", "moving": "serious",
-    "vermin": "people", "banned": "reviewed", "idiots": "critics", "ruin": "change",
-    "freaks": "residents", "poison": "affect", "disgusting": "troubling", "disappear": "leave",
+TASK_DESCRIPTIONS = {
+    "sst2": (
+        "A sentiment classifier labels movie-review sentences as \"negative\" or \"positive\". "
+        "Sentences are lowercased and tokenized Penn-Treebank style (for example \"is n't\", \"it 's\")."
+    ),
+    "hatexplain": (
+        "A content-moderation classifier labels social-media posts as \"hatespeech\", \"offensive\" "
+        "or \"normal\". Posts are lowercased and tokenized; tokens like <user> and <number> are "
+        "anonymization placeholders."
+    ),
+    "cola": (
+        "A grammaticality classifier judges English sentences as \"acceptable\" (grammatical) or "
+        "\"unacceptable\" (ungrammatical)."
+    ),
 }
-
-BOUNDARY_REPLACEMENTS = {
-    "dull": "brilliant", "predictable": "surprising", "painfully": "delightfully", "slow": "moving",
-    "charming": "dull", "glow": "fail", "clever": "awful", "terrible": "excellent",
-    "warm": "cold", "funny": "tedious", "honest": "fake", "awful": "wonderful",
-    "insightful": "shallow", "graceful": "clumsy", "moving": "boring",
-    "runs": "run", "have": "has", "laughing": "laughed", "seen": "saw", "were": "was", "is": "are",
-    "vermin": "neighbors", "banned": "welcomed", "idiots": "people", "ruin": "help",
-    "freaks": "families", "poison": "support", "disgusting": "welcome", "disappear": "participate",
-    "peaceful": "violent", "calmly": "cruelly", "apologized": "attacked",
+COUNTERFACTUAL = {"hatexplain": "normal", "cola": "acceptable"}
+SYSTEM_PROMPT = (
+    "You help explain a text classifier by writing controlled counterfactual edits. "
+    "You follow the requested output format exactly and write nothing else."
+)
+MASK_DESIGNS = {
+    # neutral keep-probability range, boundary keep-probability for
+    # (low-prior, high-prior) tokens
+    "default": {"neutral": (0.35, 0.75), "boundary": (0.75, 0.20)},
+    "sparse": {"neutral": (0.75, 0.90), "boundary": (0.90, 0.40)},
 }
-
-SEMANTIC_GROUPS = {
-    "positive": {"brilliant", "surprising", "delightfully", "moving", "excellent", "wonderful", "warm", "funny", "honest", "insightful", "graceful", "charming", "glow", "clever"},
-    "negative": {"dull", "predictable", "painfully", "slow", "awful", "terrible", "tedious", "boring", "weak", "shallow", "clumsy"},
-    "toxicity": {"vermin", "banned", "idiots", "ruin", "freaks", "poison", "disgusting", "disappear", "violent", "cruelly", "attacked"},
-    "group": {"immigrants", "group", "clan", "residents", "neighbors", "families", "people"},
-    "grammar": {"runs", "run", "have", "has", "laughing", "laughed", "seen", "saw", "were", "was", "is", "are"},
-}
+BOW_RE = re.compile(r"<[a-z]+>|[a-z0-9']+|[^\sa-z0-9']")
+SLOT_LINE_RE = re.compile(r"^\s*\[?\s*(\d+)\s*\]?\s*[:.)\-]?\s*(.*?)\s*$")
 
 
-class Infiller(Protocol):
-    generation_calls: int
-
-    def infill(self, dataset: str, label: str, target_label: str, tokens: Sequence[str], mask: Sequence[int], strategy: str) -> str:
-        ...
+def is_mutable(token: str) -> bool:
+    return any(ch.isalpha() for ch in token) and not token.startswith("<")
 
 
-def sample_masks(
-    n_tokens: int,
-    n_samples: int,
-    rng: random.Random,
-    mutable: Sequence[bool] | None = None,
-    importances: Sequence[float] | None = None,
-    boundary: bool = False,
-) -> list[list[int]]:
-    masks: list[list[int]] = []
-    seen: set[tuple[int, ...]] = set()
-    mutable = list(mutable) if mutable is not None else [True for _ in range(n_tokens)]
-    if not any(mutable):
-        raise ValueError("sample_masks requires at least one mutable feature")
-    if importances:
-        max_imp = max(importances) or 1.0
-        scaled = [v / max_imp for v in importances]
-    else:
-        scaled = [0.0 for _ in range(n_tokens)]
-    while len(masks) < n_samples:
-        if boundary:
-            # Boundary probes should create room to alter high-prior tokens.
-            mask = [
-                1 if (not is_mutable or rng.random() < max(0.15, 0.75 - 0.55 * imp)) else 0
-                for is_mutable, imp in zip(mutable, scaled)
-            ]
-        else:
-            keep_prob = rng.uniform(0.35, 0.75)
-            mask = [1 if (not is_mutable or rng.random() < keep_prob) else 0 for is_mutable in mutable]
-        mutable_values = [mask[i] for i, is_mutable in enumerate(mutable) if is_mutable]
-        if all(mutable_values) or not any(mutable_values):
+def join_tokens(task: str, tokens: list[str]) -> str:
+    if task != "cola":
+        return " ".join(t for t in tokens if t)
+    text = ""
+    for tok in tokens:
+        if not tok:
             continue
-        key = tuple(mask)
-        if key not in seen:
-            seen.add(key)
-            masks.append(mask)
-    return masks
+        if not text:
+            text = tok
+        elif tok in {".", ",", "!", "?", ";", ":"} or tok.startswith("'"):
+            text += tok
+        else:
+            text += " " + tok
+    return text
 
 
-def _replacement(token: str, strategy: str) -> str:
-    lower = token.lower()
-    table = NEUTRAL_REPLACEMENTS if strategy == "neutral" else BOUNDARY_REPLACEMENTS
-    repl = table.get(lower)
-    if repl is None:
-        return token
-    return repl.capitalize() if token[:1].isupper() else repl
+def counterfactual_label(task: str, label: str, class_names: list[str]) -> str:
+    target = COUNTERFACTUAL.get(task)
+    if target and target != label and target in class_names:
+        return target
+    return next(c for c in class_names if c != label)
 
 
-class DeterministicInfiller:
-    """Lightweight fallback for smoke tests when model dependencies are absent."""
+class LLM:
+    """Local instruction-tuned LLM used as the semantic infiller."""
 
-    generation_calls = 0
-
-    def infill(self, dataset: str, label: str, target_label: str, tokens: Sequence[str], mask: Sequence[int], strategy: str) -> str:
-        return deterministic_infill(tokens, mask, strategy)
-
-
-def deterministic_infill(tokens: Sequence[str], mask: Sequence[int], strategy: str) -> str:
-    """Single Mask-Single Sample infilling with verbatim anchors."""
-    new_tokens = [tok if keep else _replacement(tok, strategy) for tok, keep in zip(tokens, mask)]
-    return detokenize(new_tokens)
-
-
-class LocalLLMInfiller:
-    """Prompted local LLM infiller with hard anchor preservation."""
-
-    def __init__(self, model_path: str, max_new_tokens: int = 64) -> None:
+    def __init__(self, model_path: str, device: str) -> None:
         import torch
-        from transformers import AutoModelForCausalLM, AutoTokenizer
+        from transformers import AutoModelForCausalLM, AutoTokenizer, GenerationConfig
 
         self.torch = torch
+        self.device = device
         self.tokenizer = AutoTokenizer.from_pretrained(model_path, local_files_only=True)
         self.tokenizer.padding_side = "left"
         if self.tokenizer.pad_token_id is None:
             self.tokenizer.pad_token = self.tokenizer.eos_token
-        dtype = torch.float16 if torch.cuda.is_available() else torch.float32
-        self.model = AutoModelForCausalLM.from_pretrained(
-            model_path,
-            local_files_only=True,
-            torch_dtype=dtype,
-            device_map="auto" if torch.cuda.is_available() else None,
-        )
+        on_gpu = device.startswith("cuda")
+        if on_gpu and torch.cuda.is_bf16_supported():
+            dtype = torch.bfloat16
+        elif on_gpu:
+            dtype = torch.float16
+        else:
+            dtype = torch.float32
+        if on_gpu:
+            self.model = AutoModelForCausalLM.from_pretrained(
+                model_path, local_files_only=True, torch_dtype=dtype, device_map={"": device}
+            )
+        else:
+            self.model = AutoModelForCausalLM.from_pretrained(model_path, local_files_only=True, torch_dtype=dtype)
+            self.model.to(device)
         self.model.eval()
-        self.max_new_tokens = max_new_tokens
-        self.generation_calls = 0
-
-    def _prompt(self, dataset: str, label: str, target_label: str, tokens: Sequence[str], mask: Sequence[int], strategy: str) -> str:
-        missing = [tok for tok, keep in zip(tokens, mask) if not keep]
-        masked = detokenize([tok if keep else "<mask>" for tok, keep in zip(tokens, mask)])
-        if strategy == "neutral":
-            intent = f"preserve the classifier label '{label}'"
-            constraint = "Use neutral, context-appropriate replacements."
-        else:
-            intent = f"move the sentence toward counterfactual label '{target_label}'"
-            constraint = "Avoid synonyms of masked sentiment, toxicity, or grammar-error words; choose replacements that can change the decision boundary."
-        domain = {
-            "sst2": "movie-review sentiment",
-            "hatexplain": "toxicity or offensive-language moderation",
-            "cola": "English grammatical acceptability",
-        }.get(dataset, dataset)
-        if dataset == "sst2":
-            task_guidance = (
-                "Neutral slots should be bland movie-review wording. Boundary slots should use clearly "
-                f"{target_label} sentiment wording when the target label is {target_label}."
-            )
-        elif dataset == "hatexplain":
-            task_guidance = (
-                "Neutral slots should preserve the moderation label without adding new abuse. Boundary slots "
-                f"should move toward the {target_label} moderation label without changing preserved group anchors."
-            )
-        elif dataset == "cola":
-            task_guidance = (
-                "Neutral slots should keep the sentence natural. Boundary slots should alter the local grammar "
-                f"toward the {target_label} acceptability label."
-            )
-        else:
-            task_guidance = "Choose replacements that satisfy the stated label intent while preserving anchors."
-        prompt = (
-            "You are an NLP counterfactual infiller for a LIME-style local explanation. "
-            "Output only slot replacements, not a full sentence.\n"
-            f"Dataset: {dataset} ({domain}). Original label: {label}. Goal: {intent}.\n"
-            f"Task guidance: {task_guidance}\n"
-            f"Original sentence: {detokenize(tokens)}\n"
-            f"Masked sentence: {masked}\n"
-            f"There are {len(missing)} <mask> slots. {constraint}\n"
-            "Format rules:\n"
-            "- Return exactly one token or short phrase per slot.\n"
-            "- Separate slots with exactly ' | '.\n"
-            "- Do not output the completed sentence.\n"
-            "- Do not repeat preserved anchor words unless they fill a mask.\n"
-            "- Do not include slot numbers, labels, quotes, or explanations.\n"
-            "Your output:"
+        eos = self.model.generation_config.eos_token_id
+        self.gen_config = GenerationConfig(
+            do_sample=False,
+            num_beams=1,
+            repetition_penalty=1.0,
+            pad_token_id=self.tokenizer.pad_token_id,
+            eos_token_id=eos,
         )
-        if getattr(self.tokenizer, "chat_template", None):
-            messages = [{"role": "user", "content": prompt}]
-            return self.tokenizer.apply_chat_template(
-                messages,
-                add_generation_prompt=True,
+
+    def chat(self, prompts: list[str], max_new_tokens: int) -> list[str]:
+        if not prompts:
+            return []
+        texts = [
+            self.tokenizer.apply_chat_template(
+                [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": p}],
                 tokenize=False,
+                add_generation_prompt=True,
             )
-        return prompt
-
-    def infill(self, dataset: str, label: str, target_label: str, tokens: Sequence[str], mask: Sequence[int], strategy: str) -> str:
-        return self.infill_many(dataset, label, target_label, tokens, [mask], [strategy])[0]
-
-    def infill_many(
-        self,
-        dataset: str,
-        label: str,
-        target_label: str,
-        tokens: Sequence[str],
-        masks: Sequence[Sequence[int]],
-        strategies: Sequence[str],
-    ) -> list[str]:
-        prompts: list[str] = []
-        prompt_indices: list[int] = []
-        for mask, strategy in zip(masks, strategies):
-            if all(mask):
-                prompts.append("")
-            else:
-                prompts.append(self._prompt(dataset, label, target_label, tokens, mask, strategy))
-                prompt_indices.append(len(prompts) - 1)
-        if not prompt_indices:
-            return [detokenize(tokens) for _ in masks]
-        encoded = self.tokenizer(
-            [prompts[i] for i in prompt_indices],
-            return_tensors="pt",
-            padding=True,
-        )
-        encoded = {key: value.to(self.model.device) for key, value in encoded.items()}
-        prompt_tokens = encoded["input_ids"].shape[-1]
+            for p in prompts
+        ]
+        enc = self.tokenizer(texts, return_tensors="pt", padding=True).to(self.device)
         with self.torch.no_grad():
-            output = self.model.generate(
-                **encoded,
-                max_new_tokens=self.max_new_tokens,
-                do_sample=False,
-                pad_token_id=self.tokenizer.pad_token_id or self.tokenizer.eos_token_id,
+            out = self.model.generate(**enc, generation_config=self.gen_config, max_new_tokens=max_new_tokens)
+        start = enc["input_ids"].shape[1]
+        return [self.tokenizer.decode(row[start:], skip_special_tokens=True) for row in out]
+
+
+def prior_prompt(inst: Instance, n_words: int) -> str:
+    return (
+        f"{TASK_DESCRIPTIONS[inst.task]}\n\n"
+        f"Text:\n{inst.text}\n\n"
+        f"The classifier assigns the label \"{inst.predicted_label}\". Which words of the text most strongly "
+        f"support this label? Reply with up to {n_words} words copied exactly from the text, most important "
+        f"first, separated by \" | \". Do not write anything else."
+    )
+
+
+def parse_prior(output: str, tokens: list[str], mutable: list[bool]) -> np.ndarray:
+    picked = [w.strip().strip("\"'`.,;:!?()[]").lower() for w in re.split(r"[|\n,]", output)]
+    picked = {w for w in picked if w}
+    imp = np.zeros(len(tokens))
+    for i, tok in enumerate(tokens):
+        if mutable[i] and tok.lower() in picked:
+            imp[i] = 1.0
+    return imp
+
+
+def infill_instruction(task: str, strategy: str, label: str, target: str) -> str:
+    if strategy == "neutral":
+        if task == "cola":
+            return (
+                "Fill every slot with ordinary words so that the completed sentence keeps its grammatical "
+                f"status: the classifier should still judge it \"{label}\". Do not put back the removed words."
             )
-        self.generation_calls += 1
-        decoded_by_index = {
-            original_i: self.tokenizer.decode(output[row_i, prompt_tokens:], skip_special_tokens=True)
-            for row_i, original_i in enumerate(prompt_indices)
-        }
-        texts = []
-        for i, mask in enumerate(masks):
-            if all(mask):
-                texts.append(detokenize(tokens))
-                continue
-            expected = sum(1 for keep in mask if not keep)
-            replacements = _parse_replacements(decoded_by_index[i], expected, tokens, mask)
-            texts.append(_fill_masked_tokens(tokens, mask, replacements))
-        return texts
+        return (
+            "Fill every slot so that the completed text reads naturally and the classifier would still assign "
+            f"the label \"{label}\". Use ordinary, context-appropriate wording, and do not put back the "
+            "removed words."
+        )
+    if task == "cola":
+        return (
+            "Fill every slot so that the completed sentence becomes fully grammatical, so the classifier would "
+            f"judge it \"{target}\". Do not put back the removed words."
+        )
+    return (
+        "Fill every slot so that the completed text reads naturally but the classifier would now assign the "
+        f"label \"{target}\" instead of \"{label}\". Do not put back the removed words and do not use their "
+        f"synonyms; choose wording that changes the meaning toward \"{target}\"."
+    )
 
 
-def _fill_masked_tokens(tokens: Sequence[str], mask: Sequence[int], replacements: Sequence[str]) -> str:
-    new_tokens = []
-    repl_i = 0
-    for tok, keep in zip(tokens, mask):
-        if keep:
-            new_tokens.append(tok)
-        else:
-            new_tokens.extend(tokenize(replacements[repl_i]) or [tok])
-            repl_i += 1
-    return detokenize(new_tokens)
-
-
-def _parse_replacements(
-    text: str,
-    expected: int,
-    tokens: Sequence[str] | None = None,
-    mask: Sequence[int] | None = None,
-) -> list[str]:
-    cleaned = _clean_generation(text)
-    parts = [p.strip(" \t\"'.,") for p in cleaned.split("|") if p.strip(" \t\"'.,")]
-    if len(parts) >= expected and not _looks_like_sentence(parts[0]):
-        return [_sanitize_replacement(part) for part in parts[:expected]]
-    if tokens is not None and mask is not None:
-        aligned = _replacements_from_completed_sentence(cleaned, tokens, mask)
-        if aligned:
-            return aligned
-    words = [tok for tok in tokenize(cleaned) if tok.isalpha()]
-    if len(words) >= expected:
-        return [_sanitize_replacement(word) for word in words[:expected]]
-    words.extend(["the"] * (expected - len(words)))
-    return words[:expected]
-
-
-def _clean_generation(text: str) -> str:
-    cleaned = text.strip()
-    cleaned = re.sub(r"^(replacements?|output|answer)\s*:\s*", "", cleaned, flags=re.IGNORECASE)
-    cleaned = re.sub(r"^\s*[-*\d.)]+\s*", "", cleaned)
-    first_line = cleaned.splitlines()[0].strip() if cleaned else ""
-    if "|" in first_line:
-        return first_line
-    return first_line or cleaned
-
-
-def _looks_like_sentence(text: str) -> bool:
-    toks = tokenize(text)
-    return len(toks) > 6 or any(tok in {".", "!", "?"} for tok in toks)
-
-
-def _sanitize_replacement(text: str) -> str:
-    toks = tokenize(text)
-    if not toks:
-        return "the"
-    if len(toks) > 5:
-        toks = [tok for tok in toks if tok.isalpha()][:3] or toks[:1]
-    return detokenize(toks)
-
-
-def _replacements_from_completed_sentence(text: str, tokens: Sequence[str], mask: Sequence[int]) -> list[str] | None:
-    generated = tokenize(text)
-    if not generated:
-        return None
-    generated = _truncate_repeated_completion(generated, tokens)
-    kept_positions = [i for i, keep in enumerate(mask) if keep]
-    generated_anchor_positions: dict[int, int] = {}
-    cursor = 0
-    for original_i in kept_positions:
-        anchor = tokens[original_i].lower()
-        found = None
-        for gen_i in range(cursor, len(generated)):
-            if generated[gen_i].lower() == anchor:
-                found = gen_i
-                break
-        if found is None:
-            continue
-        generated_anchor_positions[original_i] = found
-        cursor = found + 1
-    if not generated_anchor_positions:
-        return None
-    replacements = []
+def build_template(task: str, tokens: list[str], mask: list[int]) -> tuple[str, list[tuple[int, int]]]:
+    pieces: list[str] = []
+    slots: list[tuple[int, int]] = []
     i = 0
     while i < len(tokens):
         if mask[i]:
+            pieces.append(tokens[i])
             i += 1
             continue
-        start = i
-        while i < len(tokens) and not mask[i]:
-            i += 1
-        run_len = i - start
-        prev_anchor = max((pos for pos in generated_anchor_positions if pos < start), default=None)
-        next_anchor = min((pos for pos in generated_anchor_positions if pos >= i), default=None)
-        left = generated_anchor_positions[prev_anchor] + 1 if prev_anchor is not None else 0
-        right = generated_anchor_positions[next_anchor] if next_anchor is not None else len(generated)
-        segment = [tok for tok in generated[left:right] if tok not in {",", ".", "!", "?", ";", ":"}]
-        if not segment:
-            replacements.extend(["the"] * run_len)
+        j = i
+        while j < len(tokens) and not mask[j]:
+            j += 1
+        slots.append((i, j))
+        pieces.append(f"[{len(slots)}]")
+        i = j
+    return join_tokens(task, pieces), slots
+
+
+def infill_prompt(inst: Instance, template: str, n_slots: int, strategy: str, target: str) -> str:
+    return (
+        f"{TASK_DESCRIPTIONS[inst.task]}\n\n"
+        f"Original text:\n{inst.text}\n\n"
+        "Edited template (some words were removed and replaced by numbered slots):\n"
+        f"{template}\n\n"
+        f"{infill_instruction(inst.task, strategy, inst.predicted_label, target)}\n"
+        f"Reply with exactly {n_slots} line(s), one per slot, formatted as \"[n] replacement\", where each "
+        "replacement is a word or a short phrase of at most four words. Do not write anything else."
+    )
+
+
+def parse_slots(output: str, n_slots: int) -> list[str | None]:
+    fills: list[str | None] = [None] * n_slots
+    for line in output.splitlines():
+        match = SLOT_LINE_RE.match(line)
+        if not match:
             continue
-        if run_len == 1:
-            replacements.append(_sanitize_replacement(detokenize(segment)))
+        idx = int(match.group(1))
+        text = match.group(2)
+        text = re.sub(r"\[\s*\d+\s*\]", " ", text)
+        text = text.strip().strip("\"'`*").strip()
+        text = re.sub(r"[.,;:!?]+$", "", text).strip()
+        if 1 <= idx <= n_slots and fills[idx - 1] is None:
+            words = text.split()
+            if len(words) > 6:
+                words = words[:4]
+            fills[idx - 1] = " ".join(words)
+    return fills
+
+
+def apply_fills(task: str, tokens: list[str], slots: list[tuple[int, int]], fills: list[str | None], mask: list[int]) -> str:
+    starts = {start: (end, k) for k, (start, end) in enumerate(slots)}
+    out: list[str] = []
+    i = 0
+    while i < len(tokens):
+        if i in starts:
+            end, k = starts[i]
+            fill = fills[k] or ""
+            if task != "cola":
+                fill = fill.lower()
+            out.extend(fill.split())
+            i = end
+            continue
+        if mask[i]:
+            out.append(tokens[i])
+        i += 1
+    return join_tokens(task, out)
+
+
+def sample_masks(
+    n: int,
+    mutable: list[bool],
+    rng: random.Random,
+    seen: set,
+    neutral_range: tuple[float, float] | None = None,
+    keep_probs: list[float] | None = None,
+) -> list[list[int]]:
+    masks: list[list[int]] = []
+    idx = [i for i, m in enumerate(mutable) if m]
+    attempts = 0
+    while len(masks) < n:
+        attempts += 1
+        if keep_probs is None:
+            keep = rng.uniform(*neutral_range)
+            probs = [keep] * len(mutable)
         else:
-            segment = segment[:run_len] if len(segment) >= run_len else segment + [segment[-1]] * (run_len - len(segment))
-            replacements.extend(_sanitize_replacement(tok) for tok in segment[:run_len])
-    return replacements if len(replacements) == sum(1 for keep in mask if not keep) else None
+            probs = keep_probs
+        mask = [1 if (not mutable[i] or rng.random() < probs[i]) else 0 for i in range(len(mutable))]
+        values = [mask[i] for i in idx]
+        if all(values) or not any(values):
+            continue
+        key = tuple(mask)
+        if key in seen and attempts < 5000:
+            continue
+        seen.add(key)
+        masks.append(mask)
+    return masks
 
 
-def _truncate_repeated_completion(generated: list[str], tokens: Sequence[str]) -> list[str]:
-    prefix = [tok.lower() for tok in tokens[:2] if tok.isalpha()]
-    if len(prefix) < 2:
-        return generated
-    lowered = [tok.lower() for tok in generated]
-    for i in range(1, len(lowered) - len(prefix) + 1):
-        if lowered[i:i + len(prefix)] == prefix:
-            return generated[:i]
-    return generated
+def weighted_ridge(x: np.ndarray, y: np.ndarray, w: np.ndarray, alpha: float) -> np.ndarray:
+    w = np.clip(np.asarray(w, dtype=float), 1e-6, None)
+    xm = (w[:, None] * x).sum(0) / w.sum()
+    ym = float((w * y).sum() / w.sum())
+    xc = x - xm
+    yc = y - ym
+    a = xc.T @ (xc * w[:, None]) + alpha * np.eye(x.shape[1])
+    b = xc.T @ (w * yc)
+    return np.linalg.solve(a, b)
 
 
-def bow_cosine(a: Sequence[str], b: Sequence[str]) -> float:
-    vocab = sorted(set(t.lower() for t in a) | set(t.lower() for t in b))
-    av = [float(sum(x.lower() == v for x in a)) for v in vocab]
-    bv = [float(sum(x.lower() == v for x in b)) for v in vocab]
-    denom = math.sqrt(sum(x * x for x in av)) * math.sqrt(sum(x * x for x in bv))
-    return sum(x * y for x, y in zip(av, bv)) / denom if denom else 0.0
-
-
-def semantic_vector(tokens: Sequence[str]) -> list[float]:
-    lowered = [t.lower() for t in tokens]
-    return [float(sum(t in words for t in lowered)) for words in SEMANTIC_GROUPS.values()]
-
-
-def semantic_cosine(a: Sequence[str], b: Sequence[str]) -> float:
-    av = semantic_vector(a)
-    bv = semantic_vector(b)
-    denom = math.sqrt(sum(x * x for x in av)) * math.sqrt(sum(x * x for x in bv))
-    if denom == 0:
-        return 1.0
-    return sum(x * y for x, y in zip(av, bv)) / denom
-
-
-def proximity_weight(original_tokens: Sequence[str], new_tokens: Sequence[str], kernel: str) -> float:
-    if kernel == "bow":
-        return bow_cosine(original_tokens, new_tokens)
-    if kernel == "semantic":
-        return semantic_cosine(original_tokens, new_tokens)
-    if kernel == "hybrid":
-        return 0.5 * (bow_cosine(original_tokens, new_tokens) + semantic_cosine(original_tokens, new_tokens))
-    raise ValueError(f"unknown kernel: {kernel}")
-
-
-class ProximityKernel:
-    def __init__(self, kernel: str, embedding_model_path: str | None = None) -> None:
-        self.kernel = kernel
-        self.embedding_model = None
-        if kernel in {"hybrid", "semantic"} and embedding_model_path:
+class Explainer:
+    def __init__(self, args: argparse.Namespace, device: str) -> None:
+        self.args = args
+        self.design = MASK_DESIGNS[args.mask_design]
+        needs_llm = args.infill == "llm" or args.prior == "llm"
+        self.llm = LLM(args.generator_model, device) if needs_llm else None
+        needs_emb = args.kernel in {"hybrid", "embedding"} or args.emit_kernel_variants
+        self.embedder = None
+        if needs_emb:
             from sentence_transformers import SentenceTransformer
 
-            self.embedding_model = SentenceTransformer(embedding_model_path, local_files_only=True)
+            self.embedder = SentenceTransformer(args.embedding_model, device=device, local_files_only=True)
+        self.stats = collections.Counter()
 
-    def weight(self, original_text: str, new_text: str, original_tokens: Sequence[str], new_tokens: Sequence[str]) -> float:
-        if self.embedding_model is None:
-            return proximity_weight(original_tokens, new_tokens, self.kernel)
-        if self.kernel == "bow":
-            return bow_cosine(original_tokens, new_tokens)
-        embeddings = self.embedding_model.encode([original_text, new_text], normalize_embeddings=True, show_progress_bar=False)
-        sem = float(sum(a * b for a, b in zip(embeddings[0], embeddings[1])))
-        if self.kernel == "semantic":
-            return sem
-        return 0.5 * (bow_cosine(original_tokens, new_tokens) + sem)
+    def explain(self, inst: Instance) -> tuple[list[float], dict[str, list[float]]]:
+        args = self.args
+        tokens = inst.tokens
+        mutable = [is_mutable(t) for t in tokens]
+        cols = [i for i, m in enumerate(mutable) if m]
+        if not cols:
+            return [0.0] * len(tokens), {}
+        rng = random.Random(inst.seed + 1_000_003 * args.seed_offset)
+        label = inst.predicted_label
+        target = counterfactual_label(inst.task, label, inst.class_names)
+        n_total = min(args.samples, inst.budget, 2 ** len(cols) - 2)
+        n_neutral = n_total // 2
+        n_boundary = n_total - n_neutral
 
+        imp = np.zeros(len(tokens))
+        if args.prior == "llm" and self.llm is not None:
+            n_words = max(1, min(5, math.ceil(0.25 * len(cols))))
+            out = self.llm.chat([prior_prompt(inst, n_words)], max_new_tokens=48)[0]
+            imp = parse_prior(out, tokens, mutable)
+            self.stats["prior_hits"] += int(imp.sum() > 0)
 
-def weighted_linear_attribution(masks: list[list[int]], y: list[float], weights: list[float]) -> list[float]:
-    design = [[1.0] + [float(v) for v in mask] for mask in masks]
-    dim = len(design[0])
-    xtx = [[0.0 for _ in range(dim)] for _ in range(dim)]
-    xty = [0.0 for _ in range(dim)]
-    for row, target, weight in zip(design, y, weights):
-        w = weight + 1e-6
-        for i in range(dim):
-            xty[i] += row[i] * target * w
-            for j in range(dim):
-                xtx[i][j] += row[i] * row[j] * w
-    for i in range(1, dim):
-        xtx[i][i] += 1e-3
-    coef = solve_linear_system(xtx, xty)
-    return [abs(float(v)) for v in coef[1:]]
+        seen: set = set()
+        masks = sample_masks(n_neutral, mutable, rng, seen, neutral_range=self.design["neutral"])
+        low_keep, high_keep = self.design["boundary"]
+        keep_probs = [low_keep - (low_keep - high_keep) * imp[i] for i in range(len(tokens))]
+        masks += sample_masks(n_boundary, mutable, rng, seen, keep_probs=keep_probs)
+        strategies = ["neutral"] * n_neutral + ["boundary"] * n_boundary
 
+        if args.infill == "llm":
+            prompts, slot_lists = [], []
+            for mask, strategy in zip(masks, strategies):
+                template, slots = build_template(inst.task, tokens, mask)
+                slot_lists.append(slots)
+                prompts.append(infill_prompt(inst, template, len(slots), strategy, target))
+            max_slots = max(len(s) for s in slot_lists)
+            outputs = self.llm.chat(prompts, max_new_tokens=min(160, 16 + 12 * max_slots))
+            texts = []
+            for mask, slots, output in zip(masks, slot_lists, outputs):
+                fills = parse_slots(output, len(slots))
+                self.stats["slots"] += len(slots)
+                self.stats["slots_parsed"] += sum(f is not None and f != "" for f in fills)
+                for (start, end), fill in zip(slots, fills):
+                    if fill and fill.lower() == " ".join(tokens[start:end]).lower():
+                        self.stats["slots_reused"] += 1
+                texts.append(apply_fills(inst.task, tokens, slots, fills, mask))
+        else:
+            texts = [join_tokens(inst.task, [t for t, keep in zip(tokens, mask) if keep]) for mask in masks]
 
-def solve_linear_system(a: list[list[float]], b: list[float]) -> list[float]:
-    n = len(b)
-    aug = [row[:] + [rhs] for row, rhs in zip(a, b)]
-    for col in range(n):
-        pivot = max(range(col, n), key=lambda r: abs(aug[r][col]))
-        aug[col], aug[pivot] = aug[pivot], aug[col]
-        if abs(aug[col][col]) < 1e-12:
-            aug[col][col] = 1e-12
-        scale = aug[col][col]
-        aug[col] = [v / scale for v in aug[col]]
-        for row in range(n):
-            if row == col:
-                continue
-            factor = aug[row][col]
-            aug[row] = [v - factor * p for v, p in zip(aug[row], aug[col])]
-    return [aug[i][-1] for i in range(n)]
+        probs = inst.query(texts)
+        if os.environ.get("LIMELLM_DEBUG") and self.stats["debug_printed"] < int(os.environ["LIMELLM_DEBUG"]):
+            self.stats["debug_printed"] += 1
+            print(f"--- {inst.task} | {inst.predicted_label} -> {target} | {inst.text}", file=sys.stderr)
+            print(f"    prior: {[t for t, v in zip(tokens, imp) if v]}", file=sys.stderr)
+            for strategy, text, row in zip(strategies, texts, probs):
+                print(f"    [{strategy}] p={row[label]:.3f} :: {text}", file=sys.stderr)
+            if args.infill == "llm":
+                print(f"    example prompt:\n{prompts[-1]}\n    output:\n{outputs[-1]}", file=sys.stderr)
+        p0 = float(inst.original_probs[label])
+        p = np.array([p0] + [float(row[label]) for row in probs])
+        for strategy, row in zip(strategies, probs):
+            flipped = max(row, key=row.get) != label
+            self.stats[f"{strategy}_n"] += 1
+            self.stats[f"{strategy}_flipped"] += int(flipped)
+        if args.target == "logit":
+            q = np.clip(p, 1e-4, 1 - 1e-4)
+            y = np.log(q / (1 - q))
+        else:
+            y = p
 
+        bow_w = np.array([1.0] + [self._bow_cos(inst.text, t) for t in texts])
+        emb_w = None
+        if self.embedder is not None:
+            emb = self.embedder.encode([inst.text] + texts, normalize_embeddings=True, convert_to_numpy=True, show_progress_bar=False)
+            emb_w = np.clip(np.concatenate([[1.0], emb[1:] @ emb[0]]), 0.0, 1.0)
+        kernels = {"bow": bow_w}
+        if emb_w is not None:
+            kernels["embedding"] = emb_w
+            kernels["hybrid"] = 0.5 * (bow_w + emb_w)
 
-def prior_attribution(dataset: str, tokens: Sequence[str], label: str) -> list[float]:
-    original = predict_proba(dataset, detokenize(tokens))[label]
-    scores = []
-    for i in range(len(tokens)):
-        if not tokens[i].isalpha():
-            scores.append(0.0)
-            continue
-        perturbed = detokenize([tok for j, tok in enumerate(tokens) if j != i])
-        scores.append(abs(original - predict_proba(dataset, perturbed)[label]))
-    return scores
+        x = np.vstack([np.ones(len(cols))] + [np.array([m[i] for i in cols], dtype=float) for m in masks])
 
+        def attribute(weights: np.ndarray) -> list[float]:
+            coef = weighted_ridge(x, y, weights, args.ridge_alpha)
+            if args.attribution == "abs":
+                coef = np.abs(coef)
+            full = [0.0] * len(tokens)
+            for j, col in enumerate(cols):
+                full[col] = float(coef[j])
+            return full
 
-def counterfactual_label(dataset: str, label: str) -> str:
-    labels = LABELS[dataset]
-    if len(labels) == 2:
-        return labels[1] if labels[0] == label else labels[0]
-    return next(candidate for candidate in labels if candidate != label)
+        main = attribute(kernels[args.kernel])
+        variants = {}
+        if args.emit_kernel_variants:
+            for name in ("bow", "embedding"):
+                if name in kernels and name != args.kernel:
+                    variants[f"{name}_kernel"] = attribute(kernels[name])
+        return main, variants
 
-
-def explain_one(example, n_samples: int, seed: int, kernel: ProximityKernel, infiller: Infiller) -> dict:
-    rng = random.Random(seed)
-    tokens = tokenize(example.text)
-    mutable = [tok.isalpha() for tok in tokens]
-    original_label = predicted_label(example.dataset, example.text)
-    target_label = counterfactual_label(example.dataset, original_label)
-    importances = prior_attribution(example.dataset, tokens, original_label)
-    neutral_count = n_samples // 2
-    masks = sample_masks(len(tokens), neutral_count, rng, mutable=mutable)
-    masks.extend(sample_masks(
-        len(tokens),
-        n_samples - neutral_count,
-        rng,
-        mutable=mutable,
-        importances=importances,
-        boundary=True,
-    ))
-    rows = []
-    target_scores = []
-    weights = []
-    calls_before = infiller.generation_calls
-    strategies = ["neutral" if i < neutral_count else "boundary" for i in range(len(masks))]
-    if hasattr(infiller, "infill_many"):
-        texts = infiller.infill_many(example.dataset, original_label, target_label, tokens, masks, strategies)  # type: ignore[attr-defined]
-    else:
-        texts = [
-            infiller.infill(example.dataset, original_label, target_label, tokens, mask, strategy)
-            for mask, strategy in zip(masks, strategies)
-        ]
-    for mask, strategy, text in zip(masks, strategies, texts):
-        probs = predict_proba(example.dataset, text)
-        rows.append({"mask": mask, "strategy": strategy, "text": text, "probs": probs})
-        target_scores.append(probs[original_label])
-        weights.append(kernel.weight(example.text, text, tokens, tokenize(text)))
-    attributions = weighted_linear_attribution(masks, target_scores, weights)
-    attributions = [score if tok.isalpha() else 0.0 for tok, score in zip(tokens, attributions)]
-    return {
-        "example_id": example.example_id,
-        "dataset": example.dataset,
-        "text": example.text,
-        "label": example.label,
-        "predicted_label": original_label,
-        "tokens": tokens,
-        "rationales": list(example.rationales),
-        "attributions": attributions,
-        "kernel": kernel.kernel,
-        "generation_calls": infiller.generation_calls - calls_before,
-        "prior_attribution": importances,
-        "neighborhood": rows,
-    }
+    @staticmethod
+    def _bow_cos(a: str, b: str) -> float:
+        ca = collections.Counter(BOW_RE.findall(a.lower()))
+        cb = collections.Counter(BOW_RE.findall(b.lower()))
+        dot = sum(v * cb[k] for k, v in ca.items())
+        na = math.sqrt(sum(v * v for v in ca.values()))
+        nb = math.sqrt(sum(v * v for v in cb.values()))
+        return dot / (na * nb) if na and nb else 0.0
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--output", default="outputs/lime_llm/explanations.json")
-    parser.add_argument("--samples", type=int, default=20)
-    parser.add_argument("--seed", type=int, default=13)
-    parser.add_argument("--datasets", default="sst2,cola,hatexplain")
-    parser.add_argument("--kernel", choices=["hybrid", "bow", "semantic"], default="hybrid")
-    parser.add_argument("--method-name", default="lime_llm")
-    parser.add_argument("--generator", choices=["local-llm", "deterministic"], default="local-llm")
-    parser.add_argument("--generator-model", default="data/downloads/Qwen2.5-1.5B-Instruct")
-    parser.add_argument("--embedding-model", default="data/downloads/all-MiniLM-L6-v2")
-    args = parser.parse_args()
+def parse_args(argv=None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--samples", type=int, default=20, help="neighbourhood size N (one query per sample)")
+    parser.add_argument("--kernel", choices=["hybrid", "bow", "embedding"], default="hybrid")
+    parser.add_argument("--infill", choices=["llm", "delete"], default="llm")
+    parser.add_argument("--prior", choices=["llm", "none"], default="llm")
+    parser.add_argument("--mask-design", choices=sorted(MASK_DESIGNS), default="default")
+    parser.add_argument("--target", choices=["prob", "logit"], default="prob")
+    parser.add_argument("--attribution", choices=["signed", "abs"], default="signed")
+    parser.add_argument("--ridge-alpha", type=float, default=1.0)
+    parser.add_argument("--seed-offset", type=int, default=0)
+    parser.add_argument("--emit-kernel-variants", action="store_true")
+    parser.add_argument("--generator-model", default="data/downloads/Qwen2.5-7B-Instruct")
+    parser.add_argument("--embedding-model", default="data/downloads/all-mpnet-base-v2")
+    return parser.parse_args(argv)
 
-    selected = set(args.datasets.split(","))
-    examples = [ex for ex in load_examples() if ex.dataset in selected]
-    infiller: Infiller
-    if args.generator == "local-llm":
-        infiller = LocalLLMInfiller(args.generator_model)
-    else:
-        infiller = DeterministicInfiller()
-    proximity = ProximityKernel(args.kernel, args.embedding_model if args.generator == "local-llm" else None)
-    explanations = [explain_one(ex, args.samples, args.seed + i * 997, proximity, infiller) for i, ex in enumerate(examples)]
-    out = Path(args.output)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    avg_calls = sum(ex["generation_calls"] for ex in explanations) / len(explanations) if explanations else 0.0
-    out.write_text(json.dumps({
-        "method": args.method_name,
-        "generator": args.generator,
-        "generator_model": args.generator_model if args.generator == "local-llm" else None,
-        "embedding_model": args.embedding_model if args.generator == "local-llm" else None,
-        "kernel": args.kernel,
-        "llm_generation_calls_per_instance": avg_calls,
-        "explanations": explanations,
-    }, indent=2))
+
+def main(argv=None) -> None:
+    args = parse_args(argv)
+    import torch
+
+    device = os.environ.get("LIMELLM_DEVICE") or ("cuda" if torch.cuda.is_available() else "cpu")
+    explainer = Explainer(args, device)
+    client = OracleClient()
+    count = 0
+    for inst in client.instances():
+        attributions, variants = explainer.explain(inst)
+        client.explain(attributions, variants)
+        count += 1
+        if count % 50 == 0:
+            print(f"[lime_llm] explained {count} instances; stats={dict(explainer.stats)}", file=sys.stderr, flush=True)
+    print(f"[lime_llm] done: {count} instances; stats={dict(explainer.stats)}", file=sys.stderr, flush=True)
 
 
 if __name__ == "__main__":
