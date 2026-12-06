@@ -3,3 +3,12 @@ loaded models in 22.8s
 seed 13: 18 explanations x 3 kernels in 9.5s
 seed 101: 18 explanations x 3 kernels in 9.3s
 seed 202: 18 explanations x 3 kernels in 9.2s
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 10674.11it/s]
+loaded models in 26.3s
+seed 1: 18 explanations x 3 kernels in 3.8s
+seed 2: 18 explanations x 3 kernels in 3.6s
+seed 3: 18 explanations x 3 kernels in 3.6s
+seed 4: 18 explanations x 3 kernels in 4.0s
+seed 5: 18 explanations x 3 kernels in 3.5s
+seed 6: 18 explanations x 3 kernels in 3.5s
+seed 7: 18 explanations x 3 kernels in 3.5s

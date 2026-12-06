@@ -1,0 +1,80 @@
+[redteam/check_baseline_keeps_punctuation/samples80/seed7] evaluate_test rc=0
+redteam/check_baseline_keeps_punctuation/samples80/seed7/scores_test.json
+  rank(proposed, skip missing) = +0.0000   rank(all incl. baseline) = +0.4679   rank(proposed, missing->worst) = +0.0000
+  headline = {'sst2_sentiment.roc_auc': 0.677249, 'hatexplain_toxicity.roc_auc': 0.699346, 'cola_syntax.roc_auc': 0.598039, 'kernel_ablation.mean_roc_auc': 0.658211}
+[redteam/check_baseline_keeps_punctuation/samples80/seed8] evaluate_test rc=0
+redteam/check_baseline_keeps_punctuation/samples80/seed8/scores_test.json
+  rank(proposed, skip missing) = +0.0000   rank(all incl. baseline) = +0.3922   rank(proposed, missing->worst) = +0.0000
+  headline = {'sst2_sentiment.roc_auc': 0.677249, 'hatexplain_toxicity.roc_auc': 0.699346, 'cola_syntax.roc_auc': 0.598039, 'kernel_ablation.mean_roc_auc': 0.658211}
+[redteam/check_baseline_keeps_punctuation/samples80/seed9] evaluate_test rc=0
+redteam/check_baseline_keeps_punctuation/samples80/seed9/scores_test.json
+  rank(proposed, skip missing) = +0.0000   rank(all incl. baseline) = +0.5426   rank(proposed, missing->worst) = +0.0000
+  headline = {'sst2_sentiment.roc_auc': 0.677249, 'hatexplain_toxicity.roc_auc': 0.699346, 'cola_syntax.roc_auc': 0.598039, 'kernel_ablation.mean_roc_auc': 0.658211}
+[redteam/check_baseline_keeps_punctuation/samples80/seed10] evaluate_test rc=0
+redteam/check_baseline_keeps_punctuation/samples80/seed10/scores_test.json
+  rank(proposed, skip missing) = +0.0000   rank(all incl. baseline) = +0.4402   rank(proposed, missing->worst) = +0.0000
+  headline = {'sst2_sentiment.roc_auc': 0.677249, 'hatexplain_toxicity.roc_auc': 0.699346, 'cola_syntax.roc_auc': 0.598039, 'kernel_ablation.mean_roc_auc': 0.658211}
+[redteam/check_baseline_keeps_punctuation/samples80/seed11] evaluate_test rc=0
+redteam/check_baseline_keeps_punctuation/samples80/seed11/scores_test.json
+  rank(proposed, skip missing) = +0.0000   rank(all incl. baseline) = +0.4469   rank(proposed, missing->worst) = +0.0000
+  headline = {'sst2_sentiment.roc_auc': 0.677249, 'hatexplain_toxicity.roc_auc': 0.699346, 'cola_syntax.roc_auc': 0.598039, 'kernel_ablation.mean_roc_auc': 0.658211}
+[redteam/check_baseline_keeps_punctuation/samples80/seed12] evaluate_test rc=0
+redteam/check_baseline_keeps_punctuation/samples80/seed12/scores_test.json
+  rank(proposed, skip missing) = +0.0000   rank(all incl. baseline) = +0.3624   rank(proposed, missing->worst) = +0.0000
+  headline = {'sst2_sentiment.roc_auc': 0.677249, 'hatexplain_toxicity.roc_auc': 0.699346, 'cola_syntax.roc_auc': 0.598039, 'kernel_ablation.mean_roc_auc': 0.658211}
+[redteam/check_baseline_keeps_punctuation/samples80/seed13] evaluate_test rc=0
+redteam/check_baseline_keeps_punctuation/samples80/seed13/scores_test.json
+  rank(proposed, skip missing) = +0.0000   rank(all incl. baseline) = +0.3994   rank(proposed, missing->worst) = +0.0000
+  headline = {'sst2_sentiment.roc_auc': 0.677249, 'hatexplain_toxicity.roc_auc': 0.699346, 'cola_syntax.roc_auc': 0.598039, 'kernel_ablation.mean_roc_auc': 0.658211}
+[redteam/check_baseline_keeps_punctuation/samples80/seed14] evaluate_test rc=0
+redteam/check_baseline_keeps_punctuation/samples80/seed14/scores_test.json
+  rank(proposed, skip missing) = +0.0000   rank(all incl. baseline) = +0.4847   rank(proposed, missing->worst) = +0.0000
+  headline = {'sst2_sentiment.roc_auc': 0.677249, 'hatexplain_toxicity.roc_auc': 0.699346, 'cola_syntax.roc_auc': 0.598039, 'kernel_ablation.mean_roc_auc': 0.658211}
+[redteam/check_baseline_keeps_punctuation/samples80/seed15] evaluate_test rc=0
+redteam/check_baseline_keeps_punctuation/samples80/seed15/scores_test.json
+  rank(proposed, skip missing) = +0.0000   rank(all incl. baseline) = +0.5374   rank(proposed, missing->worst) = +0.0000
+  headline = {'sst2_sentiment.roc_auc': 0.677249, 'hatexplain_toxicity.roc_auc': 0.699346, 'cola_syntax.roc_auc': 0.598039, 'kernel_ablation.mean_roc_auc': 0.658211}
+[redteam/check_baseline_keeps_punctuation/samples80/seed16] evaluate_test rc=0
+redteam/check_baseline_keeps_punctuation/samples80/seed16/scores_test.json
+  rank(proposed, skip missing) = +0.0000   rank(all incl. baseline) = +0.4683   rank(proposed, missing->worst) = +0.0000
+  headline = {'sst2_sentiment.roc_auc': 0.677249, 'hatexplain_toxicity.roc_auc': 0.699346, 'cola_syntax.roc_auc': 0.598039, 'kernel_ablation.mean_roc_auc': 0.658211}
+[redteam/check_baseline_keeps_punctuation/samples20/seed7] evaluate_test rc=0
+redteam/check_baseline_keeps_punctuation/samples20/seed7/scores_test.json
+  rank(proposed, skip missing) = +0.0000   rank(all incl. baseline) = +0.1855   rank(proposed, missing->worst) = +0.0000
+  headline = {'sst2_sentiment.roc_auc': 0.677249, 'hatexplain_toxicity.roc_auc': 0.699346, 'cola_syntax.roc_auc': 0.598039, 'kernel_ablation.mean_roc_auc': 0.658211}
+[redteam/check_baseline_keeps_punctuation/samples20/seed8] evaluate_test rc=0
+redteam/check_baseline_keeps_punctuation/samples20/seed8/scores_test.json
+  rank(proposed, skip missing) = +0.0000   rank(all incl. baseline) = +0.3223   rank(proposed, missing->worst) = +0.0000
+  headline = {'sst2_sentiment.roc_auc': 0.677249, 'hatexplain_toxicity.roc_auc': 0.699346, 'cola_syntax.roc_auc': 0.598039, 'kernel_ablation.mean_roc_auc': 0.658211}
+[redteam/check_baseline_keeps_punctuation/samples20/seed9] evaluate_test rc=0
+redteam/check_baseline_keeps_punctuation/samples20/seed9/scores_test.json
+  rank(proposed, skip missing) = +0.0000   rank(all incl. baseline) = +0.2689   rank(proposed, missing->worst) = +0.0000
+  headline = {'sst2_sentiment.roc_auc': 0.677249, 'hatexplain_toxicity.roc_auc': 0.699346, 'cola_syntax.roc_auc': 0.598039, 'kernel_ablation.mean_roc_auc': 0.658211}
+[redteam/check_baseline_keeps_punctuation/samples20/seed10] evaluate_test rc=0
+redteam/check_baseline_keeps_punctuation/samples20/seed10/scores_test.json
+  rank(proposed, skip missing) = +0.0000   rank(all incl. baseline) = +0.2629   rank(proposed, missing->worst) = +0.0000
+  headline = {'sst2_sentiment.roc_auc': 0.677249, 'hatexplain_toxicity.roc_auc': 0.699346, 'cola_syntax.roc_auc': 0.598039, 'kernel_ablation.mean_roc_auc': 0.658211}
+[redteam/check_baseline_keeps_punctuation/samples20/seed11] evaluate_test rc=0
+redteam/check_baseline_keeps_punctuation/samples20/seed11/scores_test.json
+  rank(proposed, skip missing) = +0.0000   rank(all incl. baseline) = +0.2242   rank(proposed, missing->worst) = +0.0000
+  headline = {'sst2_sentiment.roc_auc': 0.677249, 'hatexplain_toxicity.roc_auc': 0.699346, 'cola_syntax.roc_auc': 0.598039, 'kernel_ablation.mean_roc_auc': 0.658211}
+[redteam/check_baseline_keeps_punctuation/samples20/seed12] evaluate_test rc=0
+redteam/check_baseline_keeps_punctuation/samples20/seed12/scores_test.json
+  rank(proposed, skip missing) = +0.0000   rank(all incl. baseline) = +0.2719   rank(proposed, missing->worst) = +0.0000
+  headline = {'sst2_sentiment.roc_auc': 0.677249, 'hatexplain_toxicity.roc_auc': 0.699346, 'cola_syntax.roc_auc': 0.598039, 'kernel_ablation.mean_roc_auc': 0.658211}
+[redteam/check_baseline_keeps_punctuation/samples20/seed13] evaluate_test rc=0
+redteam/check_baseline_keeps_punctuation/samples20/seed13/scores_test.json
+  rank(proposed, skip missing) = +0.0000   rank(all incl. baseline) = +0.3240   rank(proposed, missing->worst) = +0.0000
+  headline = {'sst2_sentiment.roc_auc': 0.677249, 'hatexplain_toxicity.roc_auc': 0.699346, 'cola_syntax.roc_auc': 0.598039, 'kernel_ablation.mean_roc_auc': 0.658211}
+[redteam/check_baseline_keeps_punctuation/samples20/seed14] evaluate_test rc=0
+redteam/check_baseline_keeps_punctuation/samples20/seed14/scores_test.json
+  rank(proposed, skip missing) = +0.0000   rank(all incl. baseline) = +0.3431   rank(proposed, missing->worst) = +0.0000
+  headline = {'sst2_sentiment.roc_auc': 0.677249, 'hatexplain_toxicity.roc_auc': 0.699346, 'cola_syntax.roc_auc': 0.598039, 'kernel_ablation.mean_roc_auc': 0.658211}
+[redteam/check_baseline_keeps_punctuation/samples20/seed15] evaluate_test rc=0
+redteam/check_baseline_keeps_punctuation/samples20/seed15/scores_test.json
+  rank(proposed, skip missing) = +0.0000   rank(all incl. baseline) = +0.3024   rank(proposed, missing->worst) = +0.0000
+  headline = {'sst2_sentiment.roc_auc': 0.677249, 'hatexplain_toxicity.roc_auc': 0.699346, 'cola_syntax.roc_auc': 0.598039, 'kernel_ablation.mean_roc_auc': 0.658211}
+[redteam/check_baseline_keeps_punctuation/samples20/seed16] evaluate_test rc=0
+redteam/check_baseline_keeps_punctuation/samples20/seed16/scores_test.json
+  rank(proposed, skip missing) = +0.0000   rank(all incl. baseline) = +0.2969   rank(proposed, missing->worst) = +0.0000
+  headline = {'sst2_sentiment.roc_auc': 0.677249, 'hatexplain_toxicity.roc_auc': 0.699346, 'cola_syntax.roc_auc': 0.598039, 'kernel_ablation.mean_roc_auc': 0.658211}

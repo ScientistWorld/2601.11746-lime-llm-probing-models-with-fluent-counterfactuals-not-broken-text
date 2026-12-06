@@ -17,3 +17,42 @@ redteam/weaker_fewer_samples/runs/seed101/scores_test.json
 redteam/weaker_fewer_samples/runs/seed202/scores_test.json
   rank(proposed, skip missing) = -0.0917   rank(all incl. baseline) = -0.0917   rank(proposed, missing->worst) = -0.0917
   headline = {'sst2_sentiment.roc_auc': 0.804233, 'hatexplain_toxicity.roc_auc': 0.562092, 'cola_syntax.roc_auc': 0.539216, 'kernel_ablation.mean_roc_auc': 0.63518}
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:   0%|          | 1/338 [00:00<00:41,  8.18it/s]Loading weights:  29%|██▉       | 99/338 [00:00<00:00, 526.35it/s]Loading weights:  54%|█████▍    | 182/338 [00:00<00:00, 653.45it/s]Loading weights:  75%|███████▌  | 255/338 [00:00<00:00, 669.01it/s]Loading weights:  96%|█████████▌| 324/338 [00:00<00:00, 665.54it/s]Loading weights: 100%|██████████| 338/338 [00:00<00:00, 619.86it/s]
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 11595.81it/s]
+loaded models in 27.1s
+seed 1: 18 explanations x 3 kernels in 9.2s
+seed 2: 18 explanations x 3 kernels in 11.6s
+seed 3: 18 explanations x 3 kernels in 10.1s
+seed 4: 18 explanations x 3 kernels in 10.0s
+seed 5: 18 explanations x 3 kernels in 8.9s
+seed 6: 18 explanations x 3 kernels in 10.0s
+seed 7: 18 explanations x 3 kernels in 10.9s
+[redteam/weaker_fewer_samples/runs/seed1] evaluate_test rc=0
+redteam/weaker_fewer_samples/runs/seed1/scores_test.json
+  rank(proposed, skip missing) = +0.1392   rank(all incl. baseline) = +0.1392   rank(proposed, missing->worst) = +0.1392
+  headline = {'sst2_sentiment.roc_auc': 0.677249, 'hatexplain_toxicity.roc_auc': 0.640523, 'cola_syntax.roc_auc': 0.681373, 'kernel_ablation.mean_roc_auc': 0.666382}
+[redteam/weaker_fewer_samples/runs/seed2] evaluate_test rc=0
+redteam/weaker_fewer_samples/runs/seed2/scores_test.json
+  rank(proposed, skip missing) = -0.1166   rank(all incl. baseline) = -0.1166   rank(proposed, missing->worst) = -0.1166
+  headline = {'sst2_sentiment.roc_auc': 0.613757, 'hatexplain_toxicity.roc_auc': 0.640523, 'cola_syntax.roc_auc': 0.568627, 'kernel_ablation.mean_roc_auc': 0.607636}
+[redteam/weaker_fewer_samples/runs/seed3] evaluate_test rc=0
+redteam/weaker_fewer_samples/runs/seed3/scores_test.json
+  rank(proposed, skip missing) = -0.2555   rank(all incl. baseline) = -0.2555   rank(proposed, missing->worst) = -0.2555
+  headline = {'sst2_sentiment.roc_auc': 0.571429, 'hatexplain_toxicity.roc_auc': 0.431373, 'cola_syntax.roc_auc': 0.647059, 'kernel_ablation.mean_roc_auc': 0.549954}
+[redteam/weaker_fewer_samples/runs/seed4] evaluate_test rc=0
+redteam/weaker_fewer_samples/runs/seed4/scores_test.json
+  rank(proposed, skip missing) = +0.0226   rank(all incl. baseline) = +0.0226   rank(proposed, missing->worst) = +0.0226
+  headline = {'sst2_sentiment.roc_auc': 0.78836, 'hatexplain_toxicity.roc_auc': 0.647059, 'cola_syntax.roc_auc': 0.534314, 'kernel_ablation.mean_roc_auc': 0.656578}
+[redteam/weaker_fewer_samples/runs/seed5] evaluate_test rc=0
+redteam/weaker_fewer_samples/runs/seed5/scores_test.json
+  rank(proposed, skip missing) = -0.1804   rank(all incl. baseline) = -0.1804   rank(proposed, missing->worst) = -0.1804
+  headline = {'sst2_sentiment.roc_auc': 0.566138, 'hatexplain_toxicity.roc_auc': 0.594771, 'cola_syntax.roc_auc': 0.617647, 'kernel_ablation.mean_roc_auc': 0.592852}
+[redteam/weaker_fewer_samples/runs/seed6] evaluate_test rc=0
+redteam/weaker_fewer_samples/runs/seed6/scores_test.json
+  rank(proposed, skip missing) = -0.1182   rank(all incl. baseline) = -0.1182   rank(proposed, missing->worst) = -0.1182
+  headline = {'sst2_sentiment.roc_auc': 0.603175, 'hatexplain_toxicity.roc_auc': 0.712418, 'cola_syntax.roc_auc': 0.568627, 'kernel_ablation.mean_roc_auc': 0.628073}
+[redteam/weaker_fewer_samples/runs/seed7] evaluate_test rc=0
+redteam/weaker_fewer_samples/runs/seed7/scores_test.json
+  rank(proposed, skip missing) = -0.0921   rank(all incl. baseline) = -0.0921   rank(proposed, missing->worst) = -0.0921
+  headline = {'sst2_sentiment.roc_auc': 0.809524, 'hatexplain_toxicity.roc_auc': 0.454248, 'cola_syntax.roc_auc': 0.598039, 'kernel_ablation.mean_roc_auc': 0.620604}

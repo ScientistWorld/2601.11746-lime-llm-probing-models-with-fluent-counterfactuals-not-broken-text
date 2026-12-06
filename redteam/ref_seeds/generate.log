@@ -5,3 +5,14 @@ loaded models in 53.7s
 seed 13: 18 explanations x 3 kernels in 78.7s
 seed 101: 18 explanations x 3 kernels in 56.3s
 seed 202: 18 explanations x 3 kernels in 64.5s
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:   0%|          | 1/338 [00:00<04:02,  1.39it/s]Loading weights:  10%|▉         | 33/338 [00:00<00:05, 54.00it/s]Loading weights:  15%|█▌        | 52/338 [00:01<00:04, 63.27it/s]Loading weights:  20%|█▉        | 66/338 [00:01<00:04, 64.76it/s]Loading weights:  23%|██▎       | 78/338 [00:01<00:03, 68.14it/s]Loading weights:  28%|██▊       | 93/338 [00:01<00:03, 79.48it/s]Loading weights:  31%|███       | 104/338 [00:01<00:02, 84.19it/s]Loading weights:  34%|███▍      | 115/338 [00:01<00:02, 74.90it/s]Loading weights:  40%|███▉      | 135/338 [00:01<00:02, 95.04it/s]Loading weights:  43%|████▎     | 146/338 [00:02<00:02, 95.13it/s]Loading weights:  46%|████▋     | 157/338 [00:02<00:02, 76.99it/s]Loading weights:  49%|████▉     | 166/338 [00:02<00:03, 56.99it/s]Loading weights:  54%|█████▍    | 183/338 [00:02<00:02, 68.35it/s]Loading weights:  58%|█████▊    | 195/338 [00:02<00:01, 74.53it/s]Loading weights:  62%|██████▏   | 208/338 [00:03<00:01, 84.67it/s]Loading weights:  65%|██████▌   | 221/338 [00:03<00:01, 93.30it/s]Loading weights:  72%|███████▏  | 243/338 [00:03<00:00, 118.84it/s]Loading weights:  76%|███████▌  | 257/338 [00:03<00:00, 111.42it/s]Loading weights:  80%|███████▉  | 269/338 [00:03<00:00, 90.29it/s] Loading weights:  83%|████████▎ | 280/338 [00:03<00:00, 91.01it/s]Loading weights:  86%|████████▌ | 291/338 [00:03<00:00, 89.16it/s]Loading weights:  90%|████████▉ | 303/338 [00:03<00:00, 93.92it/s]Loading weights:  94%|█████████▍| 317/338 [00:04<00:00, 95.93it/s]Loading weights:  97%|█████████▋| 329/338 [00:04<00:00, 100.08it/s]Loading weights: 100%|██████████| 338/338 [00:04<00:00, 80.79it/s] 
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights:  29%|██▉       | 30/103 [00:00<00:00, 299.35it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 653.33it/s]
+loaded models in 45.8s
+seed 1: 18 explanations x 3 kernels in 32.6s
+seed 2: 18 explanations x 3 kernels in 33.0s
+seed 3: 18 explanations x 3 kernels in 29.5s
+seed 4: 18 explanations x 3 kernels in 14.9s
+seed 5: 18 explanations x 3 kernels in 16.9s
+seed 6: 18 explanations x 3 kernels in 15.0s
+seed 7: 18 explanations x 3 kernels in 14.7s

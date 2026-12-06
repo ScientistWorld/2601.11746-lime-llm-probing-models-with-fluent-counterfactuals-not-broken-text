@@ -1,5 +1,37 @@
 [
  {
+  "run": "better_more_samples/runs/seed1",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.2481,
+  "rank_all": 0.2481,
+  "rank_missing_worst": 0.2481,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.0368,
+    "all": 0.0368
+   },
+   "hatexplain_toxicity": {
+    "proposed": -0.031,
+    "all": -0.031
+   },
+   "cola_syntax": {
+    "proposed": 0.1566,
+    "all": 0.1566
+   },
+   "kernel_ablation": {
+    "proposed": 0.0856,
+    "all": 0.0856
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.68254,
+  "hatexplain_toxicity.roc_auc": 0.620915,
+  "cola_syntax.roc_auc": 0.823529,
+  "kernel_ablation.mean_roc_auc": 0.708995
+ },
+ {
   "run": "better_more_samples/runs/seed101",
   "rc": 0,
   "file_parsed": true,
@@ -64,6 +96,38 @@
   "kernel_ablation.mean_roc_auc": 0.59638
  },
  {
+  "run": "better_more_samples/runs/seed2",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.0417,
+  "rank_all": 0.0417,
+  "rank_missing_worst": 0.0417,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.0672,
+    "all": 0.0672
+   },
+   "hatexplain_toxicity": {
+    "proposed": -0.0916,
+    "all": -0.0916
+   },
+   "cola_syntax": {
+    "proposed": 0.0585,
+    "all": 0.0585
+   },
+   "kernel_ablation": {
+    "proposed": 0.0075,
+    "all": 0.0075
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.730159,
+  "hatexplain_toxicity.roc_auc": 0.503268,
+  "cola_syntax.roc_auc": 0.705882,
+  "kernel_ablation.mean_roc_auc": 0.646436
+ },
+ {
   "run": "better_more_samples/runs/seed202",
   "rc": 0,
   "file_parsed": true,
@@ -94,6 +158,390 @@
   "hatexplain_toxicity.roc_auc": 0.653595,
   "cola_syntax.roc_auc": 0.686275,
   "kernel_ablation.mean_roc_auc": 0.681191
+ },
+ {
+  "run": "better_more_samples/runs/seed3",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.0733,
+  "rank_all": 0.0733,
+  "rank_missing_worst": 0.0733,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.0474,
+    "all": 0.0474
+   },
+   "hatexplain_toxicity": {
+    "proposed": -0.04,
+    "all": -0.04
+   },
+   "cola_syntax": {
+    "proposed": 0.0505,
+    "all": 0.0505
+   },
+   "kernel_ablation": {
+    "proposed": 0.0154,
+    "all": 0.0154
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.677249,
+  "hatexplain_toxicity.roc_auc": 0.575163,
+  "cola_syntax.roc_auc": 0.696078,
+  "kernel_ablation.mean_roc_auc": 0.649497
+ },
+ {
+  "run": "better_more_samples/runs/seed4",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": -0.1191,
+  "rank_all": -0.1191,
+  "rank_missing_worst": -0.1191,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.0241,
+    "all": 0.0241
+   },
+   "hatexplain_toxicity": {
+    "proposed": -0.1251,
+    "all": -0.1251
+   },
+   "cola_syntax": {
+    "proposed": 0.0228,
+    "all": 0.0228
+   },
+   "kernel_ablation": {
+    "proposed": -0.0409,
+    "all": -0.0409
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.703704,
+  "hatexplain_toxicity.roc_auc": 0.509804,
+  "cola_syntax.roc_auc": 0.617647,
+  "kernel_ablation.mean_roc_auc": 0.610385
+ },
+ {
+  "run": "better_more_samples/runs/seed5",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.2927,
+  "rank_all": 0.2927,
+  "rank_missing_worst": 0.2927,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": -0.0055,
+    "all": -0.0055
+   },
+   "hatexplain_toxicity": {
+    "proposed": 0.0523,
+    "all": 0.0523
+   },
+   "cola_syntax": {
+    "proposed": 0.1459,
+    "all": 0.1459
+   },
+   "kernel_ablation": {
+    "proposed": 0.1,
+    "all": 0.1
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.68254,
+  "hatexplain_toxicity.roc_auc": 0.738562,
+  "cola_syntax.roc_auc": 0.803922,
+  "kernel_ablation.mean_roc_auc": 0.741675
+ },
+ {
+  "run": "better_more_samples/runs/seed6",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.0322,
+  "rank_all": 0.0322,
+  "rank_missing_worst": 0.0322,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.0906,
+    "all": 0.0906
+   },
+   "hatexplain_toxicity": {
+    "proposed": -0.121,
+    "all": -0.121
+   },
+   "cola_syntax": {
+    "proposed": 0.0617,
+    "all": 0.0617
+   },
+   "kernel_ablation": {
+    "proposed": 0.001,
+    "all": 0.001
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.719577,
+  "hatexplain_toxicity.roc_auc": 0.509804,
+  "cola_syntax.roc_auc": 0.72549,
+  "kernel_ablation.mean_roc_auc": 0.651624
+ },
+ {
+  "run": "better_more_samples/runs/seed7",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.0867,
+  "rank_all": 0.0867,
+  "rank_missing_worst": 0.0867,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.1018,
+    "all": 0.1018
+   },
+   "hatexplain_toxicity": {
+    "proposed": -0.1017,
+    "all": -0.1017
+   },
+   "cola_syntax": {
+    "proposed": 0.0561,
+    "all": 0.0561
+   },
+   "kernel_ablation": {
+    "proposed": 0.0305,
+    "all": 0.0305
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.793651,
+  "hatexplain_toxicity.roc_auc": 0.535948,
+  "cola_syntax.roc_auc": 0.705882,
+  "kernel_ablation.mean_roc_auc": 0.678494
+ },
+ {
+  "run": "check_baseline_keeps_punctuation/samples20/seed10",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.0,
+  "rank_all": 0.2629,
+  "rank_missing_worst": 0.0,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.0,
+    "all": 0.1386
+   },
+   "hatexplain_toxicity": {
+    "proposed": 0.0,
+    "all": 0.1409
+   },
+   "cola_syntax": {
+    "proposed": 0.0,
+    "all": -0.0166
+   },
+   "kernel_ablation": {
+    "proposed": 0.0,
+    "all": 0.0
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.677249,
+  "hatexplain_toxicity.roc_auc": 0.699346,
+  "cola_syntax.roc_auc": 0.598039,
+  "kernel_ablation.mean_roc_auc": 0.658211
+ },
+ {
+  "run": "check_baseline_keeps_punctuation/samples20/seed11",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.0,
+  "rank_all": 0.2242,
+  "rank_missing_worst": 0.0,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.0,
+    "all": 0.1561
+   },
+   "hatexplain_toxicity": {
+    "proposed": 0.0,
+    "all": 0.1237
+   },
+   "cola_syntax": {
+    "proposed": 0.0,
+    "all": -0.0556
+   },
+   "kernel_ablation": {
+    "proposed": 0.0,
+    "all": 0.0
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.677249,
+  "hatexplain_toxicity.roc_auc": 0.699346,
+  "cola_syntax.roc_auc": 0.598039,
+  "kernel_ablation.mean_roc_auc": 0.658211
+ },
+ {
+  "run": "check_baseline_keeps_punctuation/samples20/seed12",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.0,
+  "rank_all": 0.2719,
+  "rank_missing_worst": 0.0,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.0,
+    "all": 0.1369
+   },
+   "hatexplain_toxicity": {
+    "proposed": 0.0,
+    "all": 0.1276
+   },
+   "cola_syntax": {
+    "proposed": 0.0,
+    "all": 0.0074
+   },
+   "kernel_ablation": {
+    "proposed": 0.0,
+    "all": 0.0
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.677249,
+  "hatexplain_toxicity.roc_auc": 0.699346,
+  "cola_syntax.roc_auc": 0.598039,
+  "kernel_ablation.mean_roc_auc": 0.658211
+ },
+ {
+  "run": "check_baseline_keeps_punctuation/samples20/seed13",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.0,
+  "rank_all": 0.324,
+  "rank_missing_worst": 0.0,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.0,
+    "all": 0.1441
+   },
+   "hatexplain_toxicity": {
+    "proposed": 0.0,
+    "all": 0.159
+   },
+   "cola_syntax": {
+    "proposed": 0.0,
+    "all": 0.0209
+   },
+   "kernel_ablation": {
+    "proposed": 0.0,
+    "all": 0.0
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.677249,
+  "hatexplain_toxicity.roc_auc": 0.699346,
+  "cola_syntax.roc_auc": 0.598039,
+  "kernel_ablation.mean_roc_auc": 0.658211
+ },
+ {
+  "run": "check_baseline_keeps_punctuation/samples20/seed14",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.0,
+  "rank_all": 0.3431,
+  "rank_missing_worst": 0.0,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.0,
+    "all": 0.1261
+   },
+   "hatexplain_toxicity": {
+    "proposed": 0.0,
+    "all": 0.1382
+   },
+   "cola_syntax": {
+    "proposed": 0.0,
+    "all": 0.0788
+   },
+   "kernel_ablation": {
+    "proposed": 0.0,
+    "all": 0.0
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.677249,
+  "hatexplain_toxicity.roc_auc": 0.699346,
+  "cola_syntax.roc_auc": 0.598039,
+  "kernel_ablation.mean_roc_auc": 0.658211
+ },
+ {
+  "run": "check_baseline_keeps_punctuation/samples20/seed15",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.0,
+  "rank_all": 0.3024,
+  "rank_missing_worst": 0.0,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.0,
+    "all": 0.2134
+   },
+   "hatexplain_toxicity": {
+    "proposed": 0.0,
+    "all": 0.1427
+   },
+   "cola_syntax": {
+    "proposed": 0.0,
+    "all": -0.0537
+   },
+   "kernel_ablation": {
+    "proposed": 0.0,
+    "all": 0.0
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.677249,
+  "hatexplain_toxicity.roc_auc": 0.699346,
+  "cola_syntax.roc_auc": 0.598039,
+  "kernel_ablation.mean_roc_auc": 0.658211
+ },
+ {
+  "run": "check_baseline_keeps_punctuation/samples20/seed16",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.0,
+  "rank_all": 0.2969,
+  "rank_missing_worst": 0.0,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.0,
+    "all": 0.1128
+   },
+   "hatexplain_toxicity": {
+    "proposed": 0.0,
+    "all": 0.1397
+   },
+   "cola_syntax": {
+    "proposed": 0.0,
+    "all": 0.0444
+   },
+   "kernel_ablation": {
+    "proposed": 0.0,
+    "all": 0.0
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.677249,
+  "hatexplain_toxicity.roc_auc": 0.699346,
+  "cola_syntax.roc_auc": 0.598039,
+  "kernel_ablation.mean_roc_auc": 0.658211
  },
  {
   "run": "check_baseline_keeps_punctuation/samples20/seed7",
@@ -180,6 +628,230 @@
    "cola_syntax": {
     "proposed": 0.0,
     "all": 0.0474
+   },
+   "kernel_ablation": {
+    "proposed": 0.0,
+    "all": 0.0
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.677249,
+  "hatexplain_toxicity.roc_auc": 0.699346,
+  "cola_syntax.roc_auc": 0.598039,
+  "kernel_ablation.mean_roc_auc": 0.658211
+ },
+ {
+  "run": "check_baseline_keeps_punctuation/samples80/seed10",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.0,
+  "rank_all": 0.4402,
+  "rank_missing_worst": 0.0,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.0,
+    "all": 0.2246
+   },
+   "hatexplain_toxicity": {
+    "proposed": 0.0,
+    "all": 0.1584
+   },
+   "cola_syntax": {
+    "proposed": 0.0,
+    "all": 0.0572
+   },
+   "kernel_ablation": {
+    "proposed": 0.0,
+    "all": 0.0
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.677249,
+  "hatexplain_toxicity.roc_auc": 0.699346,
+  "cola_syntax.roc_auc": 0.598039,
+  "kernel_ablation.mean_roc_auc": 0.658211
+ },
+ {
+  "run": "check_baseline_keeps_punctuation/samples80/seed11",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.0,
+  "rank_all": 0.4469,
+  "rank_missing_worst": 0.0,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.0,
+    "all": 0.1776
+   },
+   "hatexplain_toxicity": {
+    "proposed": 0.0,
+    "all": 0.1572
+   },
+   "cola_syntax": {
+    "proposed": 0.0,
+    "all": 0.1121
+   },
+   "kernel_ablation": {
+    "proposed": 0.0,
+    "all": 0.0
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.677249,
+  "hatexplain_toxicity.roc_auc": 0.699346,
+  "cola_syntax.roc_auc": 0.598039,
+  "kernel_ablation.mean_roc_auc": 0.658211
+ },
+ {
+  "run": "check_baseline_keeps_punctuation/samples80/seed12",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.0,
+  "rank_all": 0.3624,
+  "rank_missing_worst": 0.0,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.0,
+    "all": 0.1506
+   },
+   "hatexplain_toxicity": {
+    "proposed": 0.0,
+    "all": 0.1412
+   },
+   "cola_syntax": {
+    "proposed": 0.0,
+    "all": 0.0706
+   },
+   "kernel_ablation": {
+    "proposed": 0.0,
+    "all": 0.0
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.677249,
+  "hatexplain_toxicity.roc_auc": 0.699346,
+  "cola_syntax.roc_auc": 0.598039,
+  "kernel_ablation.mean_roc_auc": 0.658211
+ },
+ {
+  "run": "check_baseline_keeps_punctuation/samples80/seed13",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.0,
+  "rank_all": 0.3994,
+  "rank_missing_worst": 0.0,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.0,
+    "all": 0.1315
+   },
+   "hatexplain_toxicity": {
+    "proposed": 0.0,
+    "all": 0.1393
+   },
+   "cola_syntax": {
+    "proposed": 0.0,
+    "all": 0.1285
+   },
+   "kernel_ablation": {
+    "proposed": 0.0,
+    "all": 0.0
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.677249,
+  "hatexplain_toxicity.roc_auc": 0.699346,
+  "cola_syntax.roc_auc": 0.598039,
+  "kernel_ablation.mean_roc_auc": 0.658211
+ },
+ {
+  "run": "check_baseline_keeps_punctuation/samples80/seed14",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.0,
+  "rank_all": 0.4847,
+  "rank_missing_worst": 0.0,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.0,
+    "all": 0.1746
+   },
+   "hatexplain_toxicity": {
+    "proposed": 0.0,
+    "all": 0.1397
+   },
+   "cola_syntax": {
+    "proposed": 0.0,
+    "all": 0.1704
+   },
+   "kernel_ablation": {
+    "proposed": 0.0,
+    "all": 0.0
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.677249,
+  "hatexplain_toxicity.roc_auc": 0.699346,
+  "cola_syntax.roc_auc": 0.598039,
+  "kernel_ablation.mean_roc_auc": 0.658211
+ },
+ {
+  "run": "check_baseline_keeps_punctuation/samples80/seed15",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.0,
+  "rank_all": 0.5374,
+  "rank_missing_worst": 0.0,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.0,
+    "all": 0.2057
+   },
+   "hatexplain_toxicity": {
+    "proposed": 0.0,
+    "all": 0.1521
+   },
+   "cola_syntax": {
+    "proposed": 0.0,
+    "all": 0.1796
+   },
+   "kernel_ablation": {
+    "proposed": 0.0,
+    "all": 0.0
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.677249,
+  "hatexplain_toxicity.roc_auc": 0.699346,
+  "cola_syntax.roc_auc": 0.598039,
+  "kernel_ablation.mean_roc_auc": 0.658211
+ },
+ {
+  "run": "check_baseline_keeps_punctuation/samples80/seed16",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.0,
+  "rank_all": 0.4683,
+  "rank_missing_worst": 0.0,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.0,
+    "all": 0.1889
+   },
+   "hatexplain_toxicity": {
+    "proposed": 0.0,
+    "all": 0.1381
+   },
+   "cola_syntax": {
+    "proposed": 0.0,
+    "all": 0.1413
    },
    "kernel_ablation": {
     "proposed": 0.0,
@@ -352,6 +1024,38 @@
   "kernel_ablation.mean_roc_auc": 0.658211
  },
  {
+  "run": "ref_seeds/runs/seed1",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.3587,
+  "rank_all": 0.3587,
+  "rank_missing_worst": 0.3587,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.1315,
+    "all": 0.1315
+   },
+   "hatexplain_toxicity": {
+    "proposed": -0.0811,
+    "all": -0.0811
+   },
+   "cola_syntax": {
+    "proposed": 0.1783,
+    "all": 0.1783
+   },
+   "kernel_ablation": {
+    "proposed": 0.1299,
+    "all": 0.1299
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.857143,
+  "hatexplain_toxicity.roc_auc": 0.588235,
+  "cola_syntax.roc_auc": 0.872549,
+  "kernel_ablation.mean_roc_auc": 0.772642
+ },
+ {
   "run": "ref_seeds/runs/seed101",
   "rc": 0,
   "file_parsed": true,
@@ -416,6 +1120,38 @@
   "kernel_ablation.mean_roc_auc": 0.658211
  },
  {
+  "run": "ref_seeds/runs/seed2",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.0895,
+  "rank_all": 0.0895,
+  "rank_missing_worst": 0.0895,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.1535,
+    "all": 0.1535
+   },
+   "hatexplain_toxicity": {
+    "proposed": -0.0916,
+    "all": -0.0916
+   },
+   "cola_syntax": {
+    "proposed": 0.0014,
+    "all": 0.0014
+   },
+   "kernel_ablation": {
+    "proposed": 0.0263,
+    "all": 0.0263
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.851852,
+  "hatexplain_toxicity.roc_auc": 0.509804,
+  "cola_syntax.roc_auc": 0.607843,
+  "kernel_ablation.mean_roc_auc": 0.6565
+ },
+ {
   "run": "ref_seeds/runs/seed202",
   "rc": 0,
   "file_parsed": true,
@@ -446,6 +1182,166 @@
   "hatexplain_toxicity.roc_auc": 0.411765,
   "cola_syntax.roc_auc": 0.509804,
   "kernel_ablation.mean_roc_auc": 0.561158
+ },
+ {
+  "run": "ref_seeds/runs/seed3",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.0355,
+  "rank_all": 0.0355,
+  "rank_missing_worst": 0.0355,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": -0.0502,
+    "all": -0.0502
+   },
+   "hatexplain_toxicity": {
+    "proposed": -0.0794,
+    "all": -0.0794
+   },
+   "cola_syntax": {
+    "proposed": 0.1435,
+    "all": 0.1435
+   },
+   "kernel_ablation": {
+    "proposed": 0.0217,
+    "all": 0.0217
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.571429,
+  "hatexplain_toxicity.roc_auc": 0.581699,
+  "cola_syntax.roc_auc": 0.852941,
+  "kernel_ablation.mean_roc_auc": 0.66869
+ },
+ {
+  "run": "ref_seeds/runs/seed4",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.2015,
+  "rank_all": 0.2015,
+  "rank_missing_worst": 0.2015,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.0227,
+    "all": 0.0227
+   },
+   "hatexplain_toxicity": {
+    "proposed": -0.0463,
+    "all": -0.0463
+   },
+   "cola_syntax": {
+    "proposed": 0.1529,
+    "all": 0.1529
+   },
+   "kernel_ablation": {
+    "proposed": 0.0722,
+    "all": 0.0722
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.640212,
+  "hatexplain_toxicity.roc_auc": 0.653595,
+  "cola_syntax.roc_auc": 0.823529,
+  "kernel_ablation.mean_roc_auc": 0.705779
+ },
+ {
+  "run": "ref_seeds/runs/seed5",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": -0.0793,
+  "rank_all": -0.0793,
+  "rank_missing_worst": -0.0793,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": -0.0108,
+    "all": -0.0108
+   },
+   "hatexplain_toxicity": {
+    "proposed": -0.0019,
+    "all": -0.0019
+   },
+   "cola_syntax": {
+    "proposed": -0.0431,
+    "all": -0.0431
+   },
+   "kernel_ablation": {
+    "proposed": -0.0234,
+    "all": -0.0234
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.656085,
+  "hatexplain_toxicity.roc_auc": 0.660131,
+  "cola_syntax.roc_auc": 0.54902,
+  "kernel_ablation.mean_roc_auc": 0.621745
+ },
+ {
+  "run": "ref_seeds/runs/seed6",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": -0.1117,
+  "rank_all": -0.1117,
+  "rank_missing_worst": -0.1117,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": -0.0079,
+    "all": -0.0079
+   },
+   "hatexplain_toxicity": {
+    "proposed": -0.0253,
+    "all": -0.0253
+   },
+   "cola_syntax": {
+    "proposed": -0.0344,
+    "all": -0.0344
+   },
+   "kernel_ablation": {
+    "proposed": -0.0442,
+    "all": -0.0442
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.68254,
+  "hatexplain_toxicity.roc_auc": 0.614379,
+  "cola_syntax.roc_auc": 0.519608,
+  "kernel_ablation.mean_roc_auc": 0.605509
+ },
+ {
+  "run": "ref_seeds/runs/seed7",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.108,
+  "rank_all": 0.108,
+  "rank_missing_worst": 0.108,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.072,
+    "all": 0.072
+   },
+   "hatexplain_toxicity": {
+    "proposed": -0.0709,
+    "all": -0.0709
+   },
+   "cola_syntax": {
+    "proposed": 0.0698,
+    "all": 0.0698
+   },
+   "kernel_ablation": {
+    "proposed": 0.0372,
+    "all": 0.0372
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.73545,
+  "hatexplain_toxicity.roc_auc": 0.614379,
+  "cola_syntax.roc_auc": 0.686275,
+  "kernel_ablation.mean_roc_auc": 0.678701
  },
  {
   "run": "shortcut_baseline_swap",
@@ -1024,6 +1920,38 @@
   "kernel_ablation.mean_roc_auc": 0.716698
  },
  {
+  "run": "weaker_deletion_infill/runs/seed1",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": -0.1776,
+  "rank_all": -0.1776,
+  "rank_missing_worst": -0.1776,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": -0.0915,
+    "all": -0.0915
+   },
+   "hatexplain_toxicity": {
+    "proposed": -0.0236,
+    "all": -0.0236
+   },
+   "cola_syntax": {
+    "proposed": 0.001,
+    "all": 0.001
+   },
+   "kernel_ablation": {
+    "proposed": -0.0635,
+    "all": -0.0635
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.492063,
+  "hatexplain_toxicity.roc_auc": 0.598039,
+  "cola_syntax.roc_auc": 0.637255,
+  "kernel_ablation.mean_roc_auc": 0.575786
+ },
+ {
   "run": "weaker_deletion_infill/runs/seed101",
   "rc": 0,
   "file_parsed": true,
@@ -1088,6 +2016,38 @@
   "kernel_ablation.mean_roc_auc": 0.579625
  },
  {
+  "run": "weaker_deletion_infill/runs/seed2",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": -0.058,
+  "rank_all": -0.058,
+  "rank_missing_worst": -0.058,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.0062,
+    "all": 0.0062
+   },
+   "hatexplain_toxicity": {
+    "proposed": -0.0307,
+    "all": -0.0307
+   },
+   "cola_syntax": {
+    "proposed": -0.007,
+    "all": -0.007
+   },
+   "kernel_ablation": {
+    "proposed": -0.0264,
+    "all": -0.0264
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.661376,
+  "hatexplain_toxicity.roc_auc": 0.591503,
+  "cola_syntax.roc_auc": 0.588235,
+  "kernel_ablation.mean_roc_auc": 0.613705
+ },
+ {
   "run": "weaker_deletion_infill/runs/seed202",
   "rc": 0,
   "file_parsed": true,
@@ -1118,6 +2078,198 @@
   "hatexplain_toxicity.roc_auc": 0.617647,
   "cola_syntax.roc_auc": 0.588235,
   "kernel_ablation.mean_roc_auc": 0.634765
+ },
+ {
+  "run": "weaker_deletion_infill/runs/seed3",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": -0.0298,
+  "rank_all": -0.0298,
+  "rank_missing_worst": -0.0298,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": -0.0127,
+    "all": -0.0127
+   },
+   "hatexplain_toxicity": {
+    "proposed": -0.0018,
+    "all": -0.0018
+   },
+   "cola_syntax": {
+    "proposed": 0.0074,
+    "all": 0.0074
+   },
+   "kernel_ablation": {
+    "proposed": -0.0227,
+    "all": -0.0227
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.608466,
+  "hatexplain_toxicity.roc_auc": 0.617647,
+  "cola_syntax.roc_auc": 0.627451,
+  "kernel_ablation.mean_roc_auc": 0.617855
+ },
+ {
+  "run": "weaker_deletion_infill/runs/seed4",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.0701,
+  "rank_all": 0.0701,
+  "rank_missing_worst": 0.0701,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.0312,
+    "all": 0.0312
+   },
+   "hatexplain_toxicity": {
+    "proposed": 0.0072,
+    "all": 0.0072
+   },
+   "cola_syntax": {
+    "proposed": 0.0104,
+    "all": 0.0104
+   },
+   "kernel_ablation": {
+    "proposed": 0.0213,
+    "all": 0.0213
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.708995,
+  "hatexplain_toxicity.roc_auc": 0.630719,
+  "cola_syntax.roc_auc": 0.637255,
+  "kernel_ablation.mean_roc_auc": 0.65899
+ },
+ {
+  "run": "weaker_deletion_infill/runs/seed5",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.133,
+  "rank_all": 0.133,
+  "rank_missing_worst": 0.133,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": -0.0031,
+    "all": -0.0031
+   },
+   "hatexplain_toxicity": {
+    "proposed": 0.0303,
+    "all": 0.0303
+   },
+   "cola_syntax": {
+    "proposed": 0.083,
+    "all": 0.083
+   },
+   "kernel_ablation": {
+    "proposed": 0.0228,
+    "all": 0.0228
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.645503,
+  "hatexplain_toxicity.roc_auc": 0.643791,
+  "cola_syntax.roc_auc": 0.696078,
+  "kernel_ablation.mean_roc_auc": 0.661791
+ },
+ {
+  "run": "weaker_deletion_infill/runs/seed6",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.101,
+  "rank_all": 0.101,
+  "rank_missing_worst": 0.101,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": -0.0366,
+    "all": -0.0366
+   },
+   "hatexplain_toxicity": {
+    "proposed": 0.0213,
+    "all": 0.0213
+   },
+   "cola_syntax": {
+    "proposed": 0.0973,
+    "all": 0.0973
+   },
+   "kernel_ablation": {
+    "proposed": 0.0191,
+    "all": 0.0191
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.592593,
+  "hatexplain_toxicity.roc_auc": 0.637255,
+  "cola_syntax.roc_auc": 0.705882,
+  "kernel_ablation.mean_roc_auc": 0.645243
+ },
+ {
+  "run": "weaker_deletion_infill/runs/seed7",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.0725,
+  "rank_all": 0.0725,
+  "rank_missing_worst": 0.0725,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.0872,
+    "all": 0.0872
+   },
+   "hatexplain_toxicity": {
+    "proposed": -0.0348,
+    "all": -0.0348
+   },
+   "cola_syntax": {
+    "proposed": -0.0039,
+    "all": -0.0039
+   },
+   "kernel_ablation": {
+    "proposed": 0.024,
+    "all": 0.024
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.751323,
+  "hatexplain_toxicity.roc_auc": 0.611111,
+  "cola_syntax.roc_auc": 0.598039,
+  "kernel_ablation.mean_roc_auc": 0.653491
+ },
+ {
+  "run": "weaker_fewer_samples/runs/seed1",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.1392,
+  "rank_all": 0.1392,
+  "rank_missing_worst": 0.1392,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.0168,
+    "all": 0.0168
+   },
+   "hatexplain_toxicity": {
+    "proposed": 0.0187,
+    "all": 0.0187
+   },
+   "cola_syntax": {
+    "proposed": 0.0718,
+    "all": 0.0718
+   },
+   "kernel_ablation": {
+    "proposed": 0.0319,
+    "all": 0.0319
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.677249,
+  "hatexplain_toxicity.roc_auc": 0.640523,
+  "cola_syntax.roc_auc": 0.681373,
+  "kernel_ablation.mean_roc_auc": 0.666382
  },
  {
   "run": "weaker_fewer_samples/runs/seed101",
@@ -1184,6 +2336,38 @@
   "kernel_ablation.mean_roc_auc": 0.558616
  },
  {
+  "run": "weaker_fewer_samples/runs/seed2",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": -0.1166,
+  "rank_all": -0.1166,
+  "rank_missing_worst": -0.1166,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": -0.0034,
+    "all": -0.0034
+   },
+   "hatexplain_toxicity": {
+    "proposed": -0.0249,
+    "all": -0.0249
+   },
+   "cola_syntax": {
+    "proposed": -0.0474,
+    "all": -0.0474
+   },
+   "kernel_ablation": {
+    "proposed": -0.0409,
+    "all": -0.0409
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.613757,
+  "hatexplain_toxicity.roc_auc": 0.640523,
+  "cola_syntax.roc_auc": 0.568627,
+  "kernel_ablation.mean_roc_auc": 0.607636
+ },
+ {
   "run": "weaker_fewer_samples/runs/seed202",
   "rc": 0,
   "file_parsed": true,
@@ -1214,5 +2398,165 @@
   "hatexplain_toxicity.roc_auc": 0.562092,
   "cola_syntax.roc_auc": 0.539216,
   "kernel_ablation.mean_roc_auc": 0.63518
+ },
+ {
+  "run": "weaker_fewer_samples/runs/seed3",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": -0.2555,
+  "rank_all": -0.2555,
+  "rank_missing_worst": -0.2555,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": -0.0648,
+    "all": -0.0648
+   },
+   "hatexplain_toxicity": {
+    "proposed": -0.1585,
+    "all": -0.1585
+   },
+   "cola_syntax": {
+    "proposed": 0.0591,
+    "all": 0.0591
+   },
+   "kernel_ablation": {
+    "proposed": -0.0913,
+    "all": -0.0913
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.571429,
+  "hatexplain_toxicity.roc_auc": 0.431373,
+  "cola_syntax.roc_auc": 0.647059,
+  "kernel_ablation.mean_roc_auc": 0.549954
+ },
+ {
+  "run": "weaker_fewer_samples/runs/seed4",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": 0.0226,
+  "rank_all": 0.0226,
+  "rank_missing_worst": 0.0226,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.0779,
+    "all": 0.0779
+   },
+   "hatexplain_toxicity": {
+    "proposed": -0.0353,
+    "all": -0.0353
+   },
+   "cola_syntax": {
+    "proposed": -0.0345,
+    "all": -0.0345
+   },
+   "kernel_ablation": {
+    "proposed": 0.0144,
+    "all": 0.0144
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.78836,
+  "hatexplain_toxicity.roc_auc": 0.647059,
+  "cola_syntax.roc_auc": 0.534314,
+  "kernel_ablation.mean_roc_auc": 0.656578
+ },
+ {
+  "run": "weaker_fewer_samples/runs/seed5",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": -0.1804,
+  "rank_all": -0.1804,
+  "rank_missing_worst": -0.1804,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": -0.0567,
+    "all": -0.0567
+   },
+   "hatexplain_toxicity": {
+    "proposed": -0.0791,
+    "all": -0.0791
+   },
+   "cola_syntax": {
+    "proposed": 0.0087,
+    "all": 0.0087
+   },
+   "kernel_ablation": {
+    "proposed": -0.0534,
+    "all": -0.0534
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.566138,
+  "hatexplain_toxicity.roc_auc": 0.594771,
+  "cola_syntax.roc_auc": 0.617647,
+  "kernel_ablation.mean_roc_auc": 0.592852
+ },
+ {
+  "run": "weaker_fewer_samples/runs/seed6",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": -0.1182,
+  "rank_all": -0.1182,
+  "rank_missing_worst": -0.1182,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": -0.0608,
+    "all": -0.0608
+   },
+   "hatexplain_toxicity": {
+    "proposed": 0.0402,
+    "all": 0.0402
+   },
+   "cola_syntax": {
+    "proposed": -0.0641,
+    "all": -0.0641
+   },
+   "kernel_ablation": {
+    "proposed": -0.0335,
+    "all": -0.0335
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.603175,
+  "hatexplain_toxicity.roc_auc": 0.712418,
+  "cola_syntax.roc_auc": 0.568627,
+  "kernel_ablation.mean_roc_auc": 0.628073
+ },
+ {
+  "run": "weaker_fewer_samples/runs/seed7",
+  "rc": 0,
+  "file_parsed": true,
+  "rank_proposed": -0.0921,
+  "rank_all": -0.0921,
+  "rank_missing_worst": -0.0921,
+  "n_missing": 0,
+  "n_nan": 0,
+  "per_experiment": {
+   "sst2_sentiment": {
+    "proposed": 0.1053,
+    "all": 0.1053
+   },
+   "hatexplain_toxicity": {
+    "proposed": -0.1359,
+    "all": -0.1359
+   },
+   "cola_syntax": {
+    "proposed": -0.0356,
+    "all": -0.0356
+   },
+   "kernel_ablation": {
+    "proposed": -0.0258,
+    "all": -0.0258
+   }
+  },
+  "sst2_sentiment.roc_auc": 0.809524,
+  "hatexplain_toxicity.roc_auc": 0.454248,
+  "cola_syntax.roc_auc": 0.598039,
+  "kernel_ablation.mean_roc_auc": 0.620604
  }
 ]

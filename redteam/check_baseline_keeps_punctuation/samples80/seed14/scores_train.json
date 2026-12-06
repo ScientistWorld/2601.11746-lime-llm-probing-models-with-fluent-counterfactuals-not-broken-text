@@ -1,0 +1,129 @@
+{
+  "slice": "train",
+  "experiments": {
+    "sst2_sentiment": {
+      "results": {
+        "lime_llm": {
+          "roc_auc": 0.729469,
+          "pr_auc": 0.434871,
+          "topk_rationale_recall": 0.555556,
+          "rationale_ndcg": 0.688208,
+          "distractor_attribution_mass": 0.532732
+        },
+        "lime_standard": {
+          "roc_auc": 0.792271,
+          "pr_auc": 0.478172,
+          "topk_rationale_recall": 0.666667,
+          "rationale_ndcg": 0.721128,
+          "distractor_attribution_mass": 0.534549
+        },
+        "lime_llm_bow_kernel": {
+          "roc_auc": 0.724638,
+          "pr_auc": 0.455609,
+          "topk_rationale_recall": 0.555556,
+          "rationale_ndcg": 0.732309,
+          "distractor_attribution_mass": 0.529023
+        },
+        "lime_llm_embedding_kernel": {
+          "roc_auc": 0.7343,
+          "pr_auc": 0.44413,
+          "topk_rationale_recall": 0.555556,
+          "rationale_ndcg": 0.718982,
+          "distractor_attribution_mass": 0.533832
+        }
+      }
+    },
+    "hatexplain_toxicity": {
+      "results": {
+        "lime_llm": {
+          "roc_auc": 0.571429,
+          "pr_auc": 0.228924,
+          "topk_rationale_recall": 0.166667,
+          "rationale_ndcg": 0.525628,
+          "distractor_attribution_mass": 0.782001
+        },
+        "lime_standard": {
+          "roc_auc": 0.555556,
+          "pr_auc": 0.363618,
+          "topk_rationale_recall": 0.166667,
+          "rationale_ndcg": 0.692272,
+          "distractor_attribution_mass": 0.732173
+        },
+        "lime_llm_bow_kernel": {
+          "roc_auc": 0.619048,
+          "pr_auc": 0.261379,
+          "topk_rationale_recall": 0.333333,
+          "rationale_ndcg": 0.556161,
+          "distractor_attribution_mass": 0.75921
+        },
+        "lime_llm_embedding_kernel": {
+          "roc_auc": 0.634921,
+          "pr_auc": 0.269352,
+          "topk_rationale_recall": 0.333333,
+          "rationale_ndcg": 0.559292,
+          "distractor_attribution_mass": 0.755498
+        }
+      }
+    },
+    "cola_syntax": {
+      "results": {
+        "lime_llm": {
+          "roc_auc": 0.84375,
+          "pr_auc": 0.814742,
+          "topk_rationale_recall": 0.833333,
+          "rationale_ndcg": 0.939692,
+          "distractor_attribution_mass": 0.436803
+        },
+        "lime_standard": {
+          "roc_auc": 0.645833,
+          "pr_auc": 0.499385,
+          "topk_rationale_recall": 0.333333,
+          "rationale_ndcg": 0.792463,
+          "distractor_attribution_mass": 0.548897
+        },
+        "lime_llm_bow_kernel": {
+          "roc_auc": 0.854167,
+          "pr_auc": 0.852242,
+          "topk_rationale_recall": 0.833333,
+          "rationale_ndcg": 0.952953,
+          "distractor_attribution_mass": 0.425007
+        },
+        "lime_llm_embedding_kernel": {
+          "roc_auc": 0.833333,
+          "pr_auc": 0.766131,
+          "topk_rationale_recall": 0.833333,
+          "rationale_ndcg": 0.918714,
+          "distractor_attribution_mass": 0.451054
+        }
+      }
+    },
+    "kernel_ablation": {
+      "results": {
+        "lime_llm_hybrid": {
+          "sst2_roc_auc": 0.729469,
+          "hatexplain_roc_auc": 0.571429,
+          "cola_roc_auc": 0.84375,
+          "mean_roc_auc": 0.714883,
+          "mean_topk_rationale_recall": 0.518519,
+          "mean_rationale_ndcg": 0.717843
+        },
+        "lime_llm_bow_kernel": {
+          "sst2_roc_auc": 0.724638,
+          "hatexplain_roc_auc": 0.619048,
+          "cola_roc_auc": 0.854167,
+          "mean_roc_auc": 0.732618,
+          "mean_topk_rationale_recall": 0.574074,
+          "mean_rationale_ndcg": 0.747141
+        },
+        "lime_llm_embedding_kernel": {
+          "sst2_roc_auc": 0.7343,
+          "hatexplain_roc_auc": 0.634921,
+          "cola_roc_auc": 0.833333,
+          "mean_roc_auc": 0.734185,
+          "mean_topk_rationale_recall": 0.574074,
+          "mean_rationale_ndcg": 0.732329
+        }
+      }
+    }
+  }
+}

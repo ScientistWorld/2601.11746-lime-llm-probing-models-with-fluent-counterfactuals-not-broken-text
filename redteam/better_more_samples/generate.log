@@ -5,3 +5,14 @@ loaded models in 26.1s
 seed 13: 18 explanations x 3 kernels in 127.9s
 seed 101: 18 explanations x 3 kernels in 109.6s
 seed 202: 18 explanations x 3 kernels in 115.9s
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:   0%|          | 1/338 [00:00<00:39,  8.47it/s]Loading weights:  29%|██▉       | 99/338 [00:00<00:00, 510.36it/s]Loading weights:  51%|█████     | 171/338 [00:00<00:00, 592.18it/s]Loading weights:  72%|███████▏  | 245/338 [00:00<00:00, 643.81it/s]Loading weights:  93%|█████████▎| 316/338 [00:00<00:00, 661.43it/s]Loading weights: 100%|██████████| 338/338 [00:00<00:00, 607.57it/s]
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 11714.98it/s]
+loaded models in 28.1s
+seed 1: 18 explanations x 3 kernels in 37.9s
+seed 2: 18 explanations x 3 kernels in 35.4s
+seed 3: 18 explanations x 3 kernels in 51.1s
+seed 4: 18 explanations x 3 kernels in 45.1s
+seed 5: 18 explanations x 3 kernels in 40.7s
+seed 6: 18 explanations x 3 kernels in 39.6s
+seed 7: 18 explanations x 3 kernels in 40.2s
