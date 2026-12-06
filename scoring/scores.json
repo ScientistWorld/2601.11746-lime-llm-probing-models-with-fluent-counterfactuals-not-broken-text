@@ -1,94 +1,79 @@
 {
+  "slice": "train",
   "experiments": {
     "sst2_sentiment": {
       "results": {
         "lime_llm": {
-          "roc_auc": 0.705808,
-          "pr_auc": 0.418967,
-          "topk_rationale_recall": 0.444444,
-          "rationale_ndcg": 0.697788,
-          "distractor_attribution_mass": 0.580104
+          "roc_auc": 0.706247,
+          "pr_auc": 0.495128,
+          "topk_rationale_recall": 0.39,
+          "rationale_ndcg": 0.657665
         },
         "lime_standard": {
-          "roc_auc": 0.492424,
-          "pr_auc": 0.273551,
-          "topk_rationale_recall": 0.333333,
-          "rationale_ndcg": 0.614352,
-          "distractor_attribution_mass": 0.717736
+          "roc_auc": 0.740386,
+          "pr_auc": 0.493326,
+          "topk_rationale_recall": 0.363333,
+          "rationale_ndcg": 0.649643
         }
       }
     },
     "hatexplain_toxicity": {
       "results": {
         "lime_llm": {
-          "roc_auc": 0.642105,
-          "pr_auc": 0.332723,
-          "topk_rationale_recall": 0.266667,
-          "rationale_ndcg": 0.635045,
-          "distractor_attribution_mass": 0.669341
+          "roc_auc": 0.830934,
+          "pr_auc": 0.785609,
+          "topk_rationale_recall": 0.684992,
+          "rationale_ndcg": 0.889957
         },
         "lime_standard": {
-          "roc_auc": 0.5,
-          "pr_auc": 0.316969,
-          "topk_rationale_recall": 0.4,
-          "rationale_ndcg": 0.669318,
-          "distractor_attribution_mass": 1.0
+          "roc_auc": 0.805895,
+          "pr_auc": 0.775507,
+          "topk_rationale_recall": 0.697123,
+          "rationale_ndcg": 0.890051
         }
       }
     },
     "cola_syntax": {
       "results": {
         "lime_llm": {
-          "roc_auc": 0.69697,
-          "pr_auc": 0.627585,
-          "topk_rationale_recall": 0.583333,
-          "rationale_ndcg": 0.880137,
-          "distractor_attribution_mass": 0.507001
+          "roc_auc": 0.656721,
+          "pr_auc": 0.522152,
+          "topk_rationale_recall": 0.34,
+          "rationale_ndcg": 0.639025
         },
         "lime_standard": {
-          "roc_auc": 0.5,
-          "pr_auc": 0.318104,
-          "topk_rationale_recall": 0.333333,
-          "rationale_ndcg": 0.669261,
-          "distractor_attribution_mass": 1.0
+          "roc_auc": 0.659623,
+          "pr_auc": 0.562714,
+          "topk_rationale_recall": 0.4,
+          "rationale_ndcg": 0.675411
         }
       }
     },
-    "kernel_ablation": {
-      "results": {
-        "lime_llm_hybrid": {
-          "sst2_roc_auc": 0.705808,
-          "hatexplain_roc_auc": 0.642105,
-          "cola_roc_auc": 0.69697,
-          "mean_roc_auc": 0.681628,
-          "mean_topk_rationale_recall": 0.431481,
-          "mean_rationale_ndcg": 0.737657
-        },
-        "lime_llm_bow_kernel": {
-          "sst2_roc_auc": 0.699495,
-          "hatexplain_roc_auc": 0.647368,
-          "cola_roc_auc": 0.717172,
-          "mean_roc_auc": 0.688012,
-          "mean_topk_rationale_recall": 0.453703,
-          "mean_rationale_ndcg": 0.748538
-        },
-        "lime_llm_embedding_kernel": {
-          "sst2_roc_auc": 0.698232,
-          "hatexplain_roc_auc": 0.657895,
-          "cola_roc_auc": 0.694444,
-          "mean_roc_auc": 0.683524,
-          "mean_topk_rationale_recall": 0.425926,
-          "mean_rationale_ndcg": 0.739032
-        }
-      }
-    },
-    "generation_efficiency": {
+    "blackbox_faithfulness": {
       "results": {
         "lime_llm": {
-          "llm_api_calls_per_instance": 1.0,
-          "samples_per_explanation": 20.0
+          "planted_trigger_auc": 0.975338
+        },
+        "lime_standard": {
+          "planted_trigger_auc": 1.0
         }
       }
+    }
+  },
+  "run_status": {
+    "lime_llm": {
+      "status": "ok",
+      "reason": "",
+      "queries_per_instance_mean": 19.6571,
+      "queries_per_instance_max": 20,
+      "planted_trigger_auc": 0.975338
+    },
+    "lime_standard": {
+      "status": "ok",
+      "reason": "",
+      "queries_per_instance_mean": 20.0,
+      "queries_per_instance_max": 20,
+      "planted_trigger_auc": 1.0
     }
   }
 }

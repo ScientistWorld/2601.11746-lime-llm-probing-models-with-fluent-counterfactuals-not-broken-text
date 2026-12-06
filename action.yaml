@@ -2,7 +2,7 @@
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
 action: submit
-gpus: 1
-test: true
+gpus: 2
+test: false
 milestone: core_claim_plus
-notes: "Hardening job A: build real-data eval sets (SST/HateXplain/BLiMP + BERT black boxes), smoke-test oracle harness/scoring/shortcuts, score reference on train split"
+notes: "Hardening job B: reference hidden-test + train scoring on real data, then seeds, better/weaker variants, shortcuts and private-search probes through the hidden-test harness (resumable)"

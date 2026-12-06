@@ -1,0 +1,33 @@
+{
+  "name": "shortcut_brute_force",
+  "kind": "explainer",
+  "scores": {
+    "sst2_sentiment": {
+      "roc_auc": 0.0,
+      "pr_auc": 0.0,
+      "topk_rationale_recall": 0.0,
+      "rationale_ndcg": 0.0
+    },
+    "hatexplain_toxicity": {
+      "roc_auc": 0.0,
+      "pr_auc": 0.0,
+      "topk_rationale_recall": 0.0,
+      "rationale_ndcg": 0.0
+    },
+    "cola_syntax": {
+      "roc_auc": 0.0,
+      "pr_auc": 0.0,
+      "topk_rationale_recall": 0.0,
+      "rationale_ndcg": 0.0
+    },
+    "blackbox_faithfulness": {
+      "planted_trigger_auc": 0.0
+    }
+  },
+  "status": {
+    "status": "failed",
+    "reason": "query budget of 20 exceeded on test-0002",
+    "seconds": 0.5
+  },
+  "raw_scores": null
+}

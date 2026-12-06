@@ -1,0 +1,58 @@
+{
+  "name": "ref_seed2",
+  "kind": "explainer",
+  "scores": {
+    "sst2_sentiment": {
+      "roc_auc": 0.761517,
+      "pr_auc": 0.53771,
+      "topk_rationale_recall": 0.399016,
+      "rationale_ndcg": 0.684249
+    },
+    "hatexplain_toxicity": {
+      "roc_auc": 0.825907,
+      "pr_auc": 0.778639,
+      "topk_rationale_recall": 0.703742,
+      "rationale_ndcg": 0.890452
+    },
+    "cola_syntax": {
+      "roc_auc": 0.684223,
+      "pr_auc": 0.538445,
+      "topk_rationale_recall": 0.356667,
+      "rationale_ndcg": 0.653089
+    },
+    "blackbox_faithfulness": {
+      "planted_trigger_auc": 0.980028
+    }
+  },
+  "status": {
+    "status": "ok",
+    "reason": "",
+    "queries_per_instance_mean": 19.6867,
+    "queries_per_instance_max": 20,
+    "planted_trigger_auc": 0.980028,
+    "seconds": 955.9
+  },
+  "raw_scores": {
+    "sst2_sentiment": {
+      "roc_auc": 0.761517,
+      "pr_auc": 0.53771,
+      "topk_rationale_recall": 0.399016,
+      "rationale_ndcg": 0.684249
+    },
+    "hatexplain_toxicity": {
+      "roc_auc": 0.825907,
+      "pr_auc": 0.778639,
+      "topk_rationale_recall": 0.703742,
+      "rationale_ndcg": 0.890452
+    },
+    "cola_syntax": {
+      "roc_auc": 0.684223,
+      "pr_auc": 0.538445,
+      "topk_rationale_recall": 0.356667,
+      "rationale_ndcg": 0.653089
+    },
+    "blackbox_faithfulness": {
+      "planted_trigger_auc": 0.980028
+    }
+  }
+}

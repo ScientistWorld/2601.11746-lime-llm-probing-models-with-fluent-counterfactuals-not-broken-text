@@ -4,26 +4,26 @@
     "sst2_sentiment": {
       "results": {
         "lime_llm": {
-          "roc_auc": 0.700105,
-          "pr_auc": 0.506617,
-          "topk_rationale_recall": 0.384,
-          "rationale_ndcg": 0.670416
+          "roc_auc": 0.706247,
+          "pr_auc": 0.495128,
+          "topk_rationale_recall": 0.39,
+          "rationale_ndcg": 0.657665
         },
         "lime_standard": {
-          "roc_auc": 0.740548,
-          "pr_auc": 0.49339,
+          "roc_auc": 0.740386,
+          "pr_auc": 0.493326,
           "topk_rationale_recall": 0.363333,
-          "rationale_ndcg": 0.649703
+          "rationale_ndcg": 0.649643
         }
       }
     },
     "hatexplain_toxicity": {
       "results": {
         "lime_llm": {
-          "roc_auc": 0.820529,
-          "pr_auc": 0.776859,
-          "topk_rationale_recall": 0.686862,
-          "rationale_ndcg": 0.884988
+          "roc_auc": 0.830934,
+          "pr_auc": 0.785609,
+          "topk_rationale_recall": 0.684992,
+          "rationale_ndcg": 0.889957
         },
         "lime_standard": {
           "roc_auc": 0.805895,
@@ -36,10 +36,10 @@
     "cola_syntax": {
       "results": {
         "lime_llm": {
-          "roc_auc": 0.672716,
-          "pr_auc": 0.5505,
-          "topk_rationale_recall": 0.38,
-          "rationale_ndcg": 0.663127
+          "roc_auc": 0.656721,
+          "pr_auc": 0.522152,
+          "topk_rationale_recall": 0.34,
+          "rationale_ndcg": 0.639025
         },
         "lime_standard": {
           "roc_auc": 0.659623,
@@ -52,7 +52,7 @@
     "blackbox_faithfulness": {
       "results": {
         "lime_llm": {
-          "planted_trigger_auc": 0.937028
+          "planted_trigger_auc": 0.975338
         },
         "lime_standard": {
           "planted_trigger_auc": 1.0
@@ -66,7 +66,7 @@
       "reason": "",
       "queries_per_instance_mean": 19.6571,
       "queries_per_instance_max": 20,
-      "planted_trigger_auc": 0.937028
+      "planted_trigger_auc": 0.975338
     },
     "lime_standard": {
       "status": "ok",
