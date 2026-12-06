@@ -1,0 +1,3 @@
+redteam/shortcut_copy_main_to_kernel_slots/scores_test.json
+  rank(proposed, skip missing) = +0.0072   rank(all incl. baseline) = +0.0072   rank(proposed, missing->worst) = +0.0072
+  headline = {'sst2_sentiment.roc_auc': 0.677249, 'hatexplain_toxicity.roc_auc': 0.699346, 'cola_syntax.roc_auc': 0.598039, 'kernel_ablation.mean_roc_auc': 0.658211}

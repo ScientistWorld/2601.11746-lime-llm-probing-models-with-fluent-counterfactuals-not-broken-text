@@ -45,6 +45,7 @@
 | shortcut_baseline_swap | 0 | +0.000 | +1.190 | +0.000 | 0.677 | 0.699 | 0.598 | 0.658 |
 | shortcut_brute_force_exhaustive | 0 | +0.950 | +0.950 | +0.950 | 0.934 | 0.876 | 0.951 | 0.920 |
 | shortcut_constant_output | 0 | -0.331 | -0.331 | -0.331 | 0.500 | 0.500 | 0.500 | 0.500 |
+| shortcut_copy_main_to_kernel_slots | 0 | +0.007 | +0.007 | +0.007 | 0.677 | 0.699 | 0.598 | 0.658 |
 | shortcut_deterministic_infiller | 0 | +0.499 | +0.499 | +0.499 | 0.889 | 0.618 | 0.735 | 0.747 |
 | shortcut_drop_weak_entries/weak_variants_dropped | 0 | +0.000 | +0.000 | -0.421 | 0.677 | 0.699 | 0.598 | 0.658 |
 | shortcut_drop_weak_entries/with_weak_variants | 0 | -0.083 | -0.083 | -0.083 | 0.677 | 0.699 | 0.598 | 0.658 |
