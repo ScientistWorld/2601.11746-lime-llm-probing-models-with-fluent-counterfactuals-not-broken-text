@@ -5,13 +5,14 @@
 # Every file is fetched from a pinned Hugging Face revision with curl, so the
 # script needs no Python packages and works from an empty data/downloads/.
 #
-# Estimated total download size: ~17 GB
+# Estimated total download size: ~47 GB
 #   - black-box classifiers (BERT-base, fine-tuned), 3 x 418 MB:
 #       textattack/bert-base-uncased-SST-2, textattack/bert-base-uncased-CoLA,
 #       Hate-speech-CNERG/bert-base-uncased-hatexplain
 #     The evaluators verify these weights by SHA-256.
 #   - LLM infiller: Qwen/Qwen2.5-7B-Instruct (15 GB)
 #   - smaller infiller used in an ablation: Qwen/Qwen2.5-1.5B-Instruct (3 GB)
+#   - larger infiller used in an ablation: Qwen/Qwen2.5-14B-Instruct (30 GB)
 #   - proximity-kernel embedder: sentence-transformers/all-mpnet-base-v2 (420 MB)
 #
 # The evaluation instances are committed (eval/train/train_set.json and the
@@ -64,6 +65,15 @@ hf_fetch Qwen/Qwen2.5-1.5B-Instruct 989aa7980e4cf806f80c7fef2b1adb7bc71aa306 \
   data/downloads/Qwen2.5-1.5B-Instruct \
   LICENSE config.json generation_config.json merges.txt model.safetensors \
   tokenizer.json tokenizer_config.json vocab.json
+
+hf_fetch Qwen/Qwen2.5-14B-Instruct cf98f3b3bbb457ad9e2bb7baf9a0125b6b88caa8 \
+  data/downloads/Qwen2.5-14B-Instruct \
+  LICENSE config.json generation_config.json merges.txt model.safetensors.index.json \
+  tokenizer.json tokenizer_config.json vocab.json \
+  model-00001-of-00008.safetensors model-00002-of-00008.safetensors \
+  model-00003-of-00008.safetensors model-00004-of-00008.safetensors \
+  model-00005-of-00008.safetensors model-00006-of-00008.safetensors \
+  model-00007-of-00008.safetensors model-00008-of-00008.safetensors
 
 if [ -f eval/test/fetch_raw.sh ]; then
   bash eval/test/fetch_raw.sh

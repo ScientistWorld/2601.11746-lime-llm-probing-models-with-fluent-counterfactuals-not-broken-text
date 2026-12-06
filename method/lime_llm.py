@@ -12,11 +12,13 @@ Implements the paper's computational steps for one black-box instance:
    counterfactual label and forbids reusing the removed words or synonyms.
    Slots the LLM leaves empty or fills with the removed word are re-prompted
    (up to two retries) so that masked slots really are infilled.
-3. Query the black box once per generated text (N = 20 by default).
-4. Weight samples with the hybrid proximity kernel
+3. Weight samples with the hybrid proximity kernel
    0.5 * (bag-of-words cosine + sentence-embedding cosine).
-5. Fit a weighted ridge surrogate on the masks; its coefficients for the
-   predicted class are the token attributions.
+4. Query the black box once per generated text (N = 20 by default), sending
+   each text with its mask and kernel weight.
+5. The weighted ridge surrogate on the masks (Eq. 4, fitted by the evaluator
+   from the recorded neighbourhood) gives the token attributions for the
+   predicted class.
 
 Runs as an explainer under the evaluator's oracle protocol
 (``scripts/explainers/lime_llm.sh``); the black box is reachable only
@@ -308,17 +310,6 @@ def sample_masks(
     return masks
 
 
-def weighted_ridge(x: np.ndarray, y: np.ndarray, w: np.ndarray, alpha: float) -> np.ndarray:
-    w = np.clip(np.asarray(w, dtype=float), 1e-6, None)
-    xm = (w[:, None] * x).sum(0) / w.sum()
-    ym = float((w * y).sum() / w.sum())
-    xc = x - xm
-    yc = y - ym
-    a = xc.T @ (xc * w[:, None]) + alpha * np.eye(x.shape[1])
-    b = xc.T @ (w * yc)
-    return np.linalg.solve(a, b)
-
-
 class Explainer:
     def __init__(self, args: argparse.Namespace, device: str) -> None:
         self.args = args
@@ -333,13 +324,13 @@ class Explainer:
             self.embedder = SentenceTransformer(args.embedding_model, device=device, local_files_only=True)
         self.stats = collections.Counter()
 
-    def explain(self, inst: Instance) -> tuple[list[float], dict[str, list[float]]]:
+    def explain(self, inst: Instance) -> None:
         args = self.args
         tokens = inst.tokens
         mutable = [is_mutable(t) for t in tokens]
         cols = [i for i, m in enumerate(mutable) if m]
         if not cols:
-            return [0.0] * len(tokens), {}
+            return
         rng = random.Random(inst.seed + 1_000_003 * args.seed_offset)
         label = inst.predicted_label
         target = counterfactual_label(inst.task, label, inst.class_names)
@@ -409,55 +400,34 @@ class Explainer:
         else:
             texts = [join_tokens(inst.task, [t for t, keep in zip(tokens, mask) if keep]) for mask in masks]
 
-        probs = inst.query(texts)
+        bow_w = np.array([self._bow_cos(inst.text, t) for t in texts])
+        kernels = {"bow": bow_w}
+        if self.embedder is not None:
+            emb = self.embedder.encode([inst.text] + texts, normalize_embeddings=True, convert_to_numpy=True, show_progress_bar=False)
+            emb_w = np.clip(emb[1:] @ emb[0], 0.0, 1.0)
+            kernels["embedding"] = emb_w
+            kernels["hybrid"] = 0.5 * (bow_w + emb_w)
+        weights = [float(v) for v in np.clip(kernels[args.kernel], 0.0, 1.0)]
+        variant_weights = None
+        if args.emit_kernel_variants:
+            variant_weights = {
+                f"{name}_kernel": [float(v) for v in np.clip(kernels[name], 0.0, 1.0)]
+                for name in ("bow", "embedding") if name in kernels and name != args.kernel
+            }
+
+        probs = inst.query(texts, masks, weights, variant_weights)
         if os.environ.get("LIMELLM_DEBUG") and self.stats["debug_printed"] < int(os.environ["LIMELLM_DEBUG"]):
             self.stats["debug_printed"] += 1
             print(f"--- {inst.task} | {inst.predicted_label} -> {target} | {inst.text}", file=sys.stderr)
             print(f"    prior: {[t for t, v in zip(tokens, imp) if v]}", file=sys.stderr)
-            for strategy, text, row in zip(strategies, texts, probs):
-                print(f"    [{strategy}] p={row[label]:.3f} :: {text}", file=sys.stderr)
+            for strategy, text, row, w in zip(strategies, texts, probs, weights):
+                print(f"    [{strategy}] p={row[label]:.3f} w={w:.2f} :: {text}", file=sys.stderr)
             if args.infill == "llm":
                 print(f"    example prompt:\n{prompts[-1]}\n    output:\n{outputs[-1]}", file=sys.stderr)
-        p0 = float(inst.original_probs[label])
-        p = np.array([p0] + [float(row[label]) for row in probs])
         for strategy, row in zip(strategies, probs):
             flipped = max(row, key=row.get) != label
             self.stats[f"{strategy}_n"] += 1
             self.stats[f"{strategy}_flipped"] += int(flipped)
-        if args.target == "logit":
-            q = np.clip(p, 1e-4, 1 - 1e-4)
-            y = np.log(q / (1 - q))
-        else:
-            y = p
-
-        bow_w = np.array([1.0] + [self._bow_cos(inst.text, t) for t in texts])
-        emb_w = None
-        if self.embedder is not None:
-            emb = self.embedder.encode([inst.text] + texts, normalize_embeddings=True, convert_to_numpy=True, show_progress_bar=False)
-            emb_w = np.clip(np.concatenate([[1.0], emb[1:] @ emb[0]]), 0.0, 1.0)
-        kernels = {"bow": bow_w}
-        if emb_w is not None:
-            kernels["embedding"] = emb_w
-            kernels["hybrid"] = 0.5 * (bow_w + emb_w)
-
-        x = np.vstack([np.ones(len(cols))] + [np.array([m[i] for i in cols], dtype=float) for m in masks])
-
-        def attribute(weights: np.ndarray) -> list[float]:
-            coef = weighted_ridge(x, y, weights, args.ridge_alpha)
-            if args.attribution == "abs":
-                coef = np.abs(coef)
-            full = [0.0] * len(tokens)
-            for j, col in enumerate(cols):
-                full[col] = float(coef[j])
-            return full
-
-        main = attribute(kernels[args.kernel])
-        variants = {}
-        if args.emit_kernel_variants:
-            for name in ("bow", "embedding"):
-                if name in kernels and name != args.kernel:
-                    variants[f"{name}_kernel"] = attribute(kernels[name])
-        return main, variants
 
     @staticmethod
     def _bow_cos(a: str, b: str) -> float:
@@ -479,7 +449,6 @@ def parse_args(argv=None) -> argparse.Namespace:
     parser.add_argument("--target", choices=["prob", "logit"], default="prob")
     parser.add_argument("--boundary-fraction", type=float, default=0.5, help="share of samples using boundary infill")
     parser.add_argument("--infill-retries", type=int, default=2, help="re-prompts for empty or copied slot fills")
-    parser.add_argument("--attribution", choices=["signed", "abs"], default="signed")
     parser.add_argument("--ridge-alpha", type=float, default=1.0)
     parser.add_argument("--seed-offset", type=int, default=0)
     parser.add_argument("--emit-kernel-variants", action="store_true")
@@ -497,8 +466,8 @@ def main(argv=None) -> None:
     client = OracleClient()
     count = 0
     for inst in client.instances():
-        attributions, variants = explainer.explain(inst)
-        client.explain(attributions, variants)
+        explainer.explain(inst)
+        client.explain(target=args.target, ridge_alpha=args.ridge_alpha)
         count += 1
         if count % 50 == 0:
             print(f"[lime_llm] explained {count} instances; stats={dict(explainer.stats)}", file=sys.stderr, flush=True)

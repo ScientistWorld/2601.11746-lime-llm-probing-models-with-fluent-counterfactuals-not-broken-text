@@ -10,12 +10,17 @@ evaluator -> explainer
     {"type": "probs", "probs": [{class_name: p, ...}, ...]}   (answer to a query)
     {"type": "done"}
 explainer -> evaluator
-    {"type": "query", "texts": [str, ...]}         (counts len(texts) queries)
-    {"type": "explanation", "attributions": [float per token], "variants": {...}?}
+    {"type": "query", "texts": [str, ...],               (counts len(texts) queries)
+     "masks": [[0|1 per token], ...],                   (the hypothesis each text realises)
+     "weights": [float in [0, 1], ...],                 (proximity weight of each text)
+     "variant_weights": {name: [float, ...]}?}          (optional, unranked diagnostics)
+    {"type": "explanation", "target": "prob"|"logit"?, "ridge_alpha": float?}
 
 Instances are sent one at a time; the explainer must answer each with exactly
-one explanation. Any protocol error, crash, query beyond the per-instance
-budget, wrong-length or non-finite attribution vector fails the whole run.
+one explanation. The evaluator fits the attribution surrogate itself from the
+recorded neighbourhood (``surrogate.py``). Any protocol error, crash, query
+beyond the per-instance budget, a text that does not keep its mask-1 tokens
+verbatim and in order, or an invalid weight or option fails the whole run.
 """
 
 from __future__ import annotations
@@ -31,6 +36,7 @@ from pathlib import Path
 
 import numpy as np
 
+from . import surrogate
 from .blackbox import BlackBox, planted_probs, trigger_present
 
 WORKSPACE = Path(__file__).resolve().parents[2]
@@ -82,18 +88,37 @@ def attach_original_probs(blackbox: BlackBox, instances: list[dict], tolerance: 
             inst["original_probs"] = oracle_probs(blackbox, inst, [inst["text"]])[0]
 
 
-def _validate_attributions(values, n_tokens: int) -> list[float]:
-    if not isinstance(values, list) or len(values) != n_tokens:
-        raise RunFailure(f"attributions must be a list of {n_tokens} numbers")
-    out = []
-    for v in values:
-        if isinstance(v, bool) or not isinstance(v, (int, float)):
-            raise RunFailure("attributions must be numbers")
-        v = float(v)
-        if not math.isfinite(v):
-            raise RunFailure("attributions must be finite")
-        out.append(v)
-    return out
+def _validate_query(msg: dict, n_tokens: int) -> tuple[list[str], list[list[int]], list[float], dict]:
+    texts = msg.get("texts")
+    masks = msg.get("masks")
+    weights = msg.get("weights")
+    if not isinstance(texts, list) or not all(isinstance(t, str) for t in texts):
+        raise RunFailure("query texts must be a list of strings")
+    if not isinstance(masks, list) or len(masks) != len(texts):
+        raise RunFailure("every query text needs a mask (list of 0/1 per token)")
+    if not isinstance(weights, list) or len(weights) != len(texts):
+        raise RunFailure("every query text needs a proximity weight")
+    clean_masks = []
+    for mask in masks:
+        if (not isinstance(mask, list) or len(mask) != n_tokens
+                or not all(isinstance(v, (int, bool)) and int(v) in (0, 1) for v in mask)):
+            raise RunFailure(f"masks must be lists of {n_tokens} zeros and ones")
+        clean_masks.append([int(v) for v in mask])
+    try:
+        clean_weights = [surrogate.check_weight(w) for w in weights]
+    except ValueError as exc:
+        raise RunFailure(str(exc)) from exc
+    variants = {}
+    raw_variants = msg.get("variant_weights")
+    if isinstance(raw_variants, dict):
+        for name, values in raw_variants.items():
+            try:
+                if not isinstance(values, list) or len(values) != len(texts):
+                    continue
+                variants[str(name)] = [surrogate.check_weight(w) for w in values]
+            except ValueError:
+                continue
+    return texts, clean_masks, clean_weights, variants
 
 
 def _send(wf, obj: dict) -> None:
@@ -115,7 +140,8 @@ def _recv(rf) -> dict | None:
 
 
 def failed_run(reason: str) -> dict:
-    return {"status": "failed", "reason": reason, "attributions": {}, "queries": {}, "variants": {}}
+    return {"status": "failed", "reason": reason, "attributions": {}, "queries": {}, "variants": {},
+            "neighbourhoods": {}, "mask_corrections": 0}
 
 
 def run_explainer(
@@ -151,37 +177,51 @@ def run_explainer(
     child.close()
     rf = parent.makefile("rb")
     wf = parent.makefile("wb")
-    result = {"status": "ok", "reason": "", "attributions": {}, "queries": {}, "variants": {}}
+    result = {"status": "ok", "reason": "", "attributions": {}, "queries": {}, "variants": {},
+              "neighbourhoods": {}, "mask_corrections": 0}
     try:
         for index, inst in enumerate(instances):
             _send(wf, instance_message(inst, budget, seed_base + 1009 * index))
-            used = 0
+            n_tokens = len(inst["tokens"])
+            label = inst["predicted_label"]
+            samples: list[dict] = []
             while True:
                 msg = _recv(rf)
                 if msg is None:
                     raise RunFailure(f"explainer exited before explaining {inst['id']}")
                 kind = msg.get("type")
                 if kind == "query":
-                    texts = msg.get("texts")
-                    if not isinstance(texts, list) or not all(isinstance(t, str) for t in texts):
-                        raise RunFailure("query texts must be a list of strings")
-                    if used + len(texts) > budget:
+                    texts, masks, weights, variants = _validate_query(msg, n_tokens)
+                    if len(samples) + len(texts) > budget:
                         raise RunFailure(f"query budget of {budget} exceeded on {inst['id']}")
-                    used += len(texts)
-                    _send(wf, {"type": "probs", "probs": oracle_probs(blackbox, inst, texts)})
+                    effective = []
+                    for text, mask in zip(texts, masks):
+                        try:
+                            eff = surrogate.effective_mask(inst["tokens"], mask, text)
+                        except surrogate.MaskError as exc:
+                            raise RunFailure(f"{exc} ({inst['id']})") from exc
+                        result["mask_corrections"] += int(eff != mask)
+                        effective.append(eff)
+                    probs = oracle_probs(blackbox, inst, texts)
+                    for k, (text, eff, weight, row) in enumerate(zip(texts, effective, weights, probs)):
+                        samples.append({
+                            "text": text, "mask": eff, "weight": weight, "y": row[label], "probs": row,
+                            "variant_weights": {name: vals[k] for name, vals in variants.items()},
+                        })
+                    _send(wf, {"type": "probs", "probs": probs})
                 elif kind == "explanation":
-                    attrs = _validate_attributions(msg.get("attributions"), len(inst["tokens"]))
-                    result["attributions"][inst["id"]] = attrs
-                    result["queries"][inst["id"]] = used
-                    variants = msg.get("variants")
-                    if isinstance(variants, dict):
-                        clean = {}
-                        for name, values in variants.items():
-                            try:
-                                clean[str(name)] = _validate_attributions(values, len(inst["tokens"]))
-                            except RunFailure:
-                                continue
-                        result["variants"][inst["id"]] = clean
+                    try:
+                        target, alpha = surrogate.check_fit_options(msg)
+                    except ValueError as exc:
+                        raise RunFailure(str(exc)) from exc
+                    y0 = inst["original_probs"][label]
+                    result["attributions"][inst["id"]] = surrogate.fit(n_tokens, y0, samples, target, alpha)
+                    result["queries"][inst["id"]] = len(samples)
+                    names = set.intersection(*(set(s["variant_weights"]) for s in samples)) if samples else set()
+                    result["variants"][inst["id"]] = {
+                        name: surrogate.fit(n_tokens, y0, samples, target, alpha, weight_key=name) for name in sorted(names)
+                    }
+                    result["neighbourhoods"][inst["id"]] = {"samples": samples, "target": target, "ridge_alpha": alpha}
                     break
                 else:
                     raise RunFailure(f"unexpected message type {kind!r}")

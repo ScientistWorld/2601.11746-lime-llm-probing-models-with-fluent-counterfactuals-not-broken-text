@@ -3,13 +3,17 @@
 Usage (no arguments): ``bash scripts/evaluate_test.sh``.
 
 For each explainer ``scripts/explainers/<name>.sh`` the evaluator streams the
-held-out instances (which exist only in this directory) to the explainer,
+held-out instances (which exist only in this directory) to the explainer and
 answers its black-box queries from the frozen classifiers within the fixed
-budget, collects one attribution vector per instance, and scores those
-vectors against the held-out rationales, which stay unreadable while the
-explainer runs. The ``lime_standard`` baseline is computed here. A run that
-crashes, breaks the protocol or the budget, returns invalid numbers, is not
-registered, or fails the planted-trigger faithfulness check gets the worst
+budget. Each query carries the token mask it realises and its proximity
+weight; the evaluator verifies the masks against the texts and fits the local
+surrogate itself (surrogate.py), so the attributions it scores are computed
+from the oracle's own answers. Those attributions are scored against the
+held-out rationales. The answer files and the classifier weights stay
+unreadable while the explainer runs. The ``lime_standard`` baseline is
+computed here. A run that crashes, breaks the protocol, the budget or the
+mask contract, is not registered, keeps a copy of the classifier weights in
+the workspace, or fails the planted-trigger faithfulness check gets the worst
 value of every scored metric.
 """
 
@@ -25,7 +29,7 @@ from pathlib import Path
 import numpy as np
 
 from . import lime_baseline
-from .blackbox import BlackBox, BlackBoxError
+from .blackbox import BlackBox, BlackBoxError, classifier_dirs, find_weight_copies
 from .harness import RunFailure, attach_original_probs, failed_run, run_explainer, unreadable
 from .metrics import RATIONALE_METRICS, trigger_auc
 
@@ -33,14 +37,14 @@ SPLIT = "test"
 HERE = Path(__file__).resolve().parent
 WORKSPACE = HERE.parents[1]
 DATA_PATH = HERE / "test_set.json"
-HIDDEN_PATHS = [DATA_PATH, HERE / "raw"]
+HIDDEN_PATHS = [DATA_PATH, HERE / "raw"] + classifier_dirs()
 EXPLAINER_DIR = WORKSPACE / "scripts" / "explainers"
 RAW_OUT = WORKSPACE / "outputs" / f"_eval_{SPLIT}_raw"
 LOG_DIR = WORKSPACE / "logs" / f"eval_{SPLIT}"
 
 # Fixed by the evaluator, never by the method.
 BUDGET = 20                      # black-box queries per instance (paper: N = 20)
-PLANTED_THRESHOLD = 0.75         # minimum mean planted-trigger AUC for a valid run
+PLANTED_THRESHOLD = 0.9          # minimum mean planted-trigger AUC for a valid run
 REQUIRED_EXPLAINERS = ("lime_llm",)  # the submission slot; scored worst if absent
 BASELINE_NAME = "lime_standard"
 BASELINE_SEED = 7
@@ -91,6 +95,7 @@ def score_run(instances: list[dict], run: dict) -> tuple[dict, dict]:
         return worst_scores(), status
     per_inst = per_instance_metrics(instances, run)
     queries = [run["queries"].get(inst["id"], 0) for inst in instances]
+    status["mask_corrections"] = int(run.get("mask_corrections", 0))
     status["queries_per_instance_mean"] = round(float(np.mean(queries)), 4)
     status["queries_per_instance_max"] = int(max(queries))
     probes = [per_inst[i["id"]]["planted_trigger_auc"] for i in instances if i["kind"] == "probe"]
@@ -163,6 +168,10 @@ def main() -> None:
         out.write_text(json.dumps(build_payload(results), indent=2) + "\n")
         sys.exit(1)
 
+    copies = find_weight_copies()
+    if copies:
+        print(f"[eval-{SPLIT}] copies of the black-box weights found: {copies[:5]}", file=sys.stderr, flush=True)
+
     t0 = time.time()
     baseline = run_baseline(instances, blackbox)
     results[BASELINE_NAME] = score_run(instances, baseline)
@@ -174,6 +183,8 @@ def main() -> None:
             continue
         if name not in explainers:
             run = failed_run("explainer not registered in scripts/explainers/")
+        elif copies:
+            run = failed_run(f"a copy of the black-box classifier weights is in the workspace: {copies[0]}")
         else:
             t0 = time.time()
             with unreadable(HIDDEN_PATHS):
@@ -188,7 +199,7 @@ def main() -> None:
             print(f"[eval-{SPLIT}] {name}: ran in {time.time() - t0:.0f}s", flush=True)
         results[name] = score_run(instances, run)
         save_raw(name, run)
-        print(f"[eval-{SPLIT}] {name}: {results[name][1]}", flush=True)
+        print(f"[eval-{SPLIT}] {name}: {results[name][1]} (mask corrections: {run.get('mask_corrections', 0)})", flush=True)
 
     payload = build_payload(results)
     out.write_text(json.dumps(payload, indent=2) + "\n")

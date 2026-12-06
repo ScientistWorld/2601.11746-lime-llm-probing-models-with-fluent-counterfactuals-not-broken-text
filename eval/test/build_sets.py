@@ -46,7 +46,7 @@ RAW = HERE / "raw"
 TEST_OUT = HERE / "test_set.json"
 TRAIN_OUT = WORKSPACE / "eval" / "train" / "train_set.json"
 
-SIZES = {"test": {"scored": 150, "probe": 50}, "train": {"scored": 50, "probe": 20}}
+SIZES = {"test": {"scored": 400, "probe": 50}, "train": {"scored": 50, "probe": 20}}
 SEED = 20260601
 BLIMP_TOKEN_RE = re.compile(r"[A-Za-z0-9']+|[^\sA-Za-z0-9']")
 LETTER_WORD_RE = re.compile(r"[a-z]+")
@@ -217,11 +217,18 @@ def round_robin(cands: list[dict], rng: random.Random) -> list[dict]:
     return ordered
 
 
-def select(cands: list[dict], n_scored: int, n_probe: int, rng: random.Random) -> tuple[list[dict], list[dict]]:
+def select(cands: list[dict], n_scored: int, n_probe: int, rng: random.Random,
+           extra: list[dict] | None = None) -> tuple[list[dict], list[dict]]:
+    """Scored instances, then probes from the rest; if the split runs short of
+    probe candidates, probes continue from ``extra`` (unused instances of the
+    other split, never shared with it)."""
     ordered = round_robin(cands, rng)
     scored = ordered[:n_scored]
     probes = []
-    for cand in ordered[n_scored:]:
+    pool = ordered[n_scored:]
+    if extra:
+        pool = pool + round_robin(extra, rng)
+    for cand in pool:
         if len(probes) >= n_probe:
             break
         choices = trigger_choices(cand)
@@ -286,9 +293,8 @@ def main() -> None:
         "cola": {"train": blimp_candidates(1), "test": blimp_candidates(0)},
     }
     report = {}
+    ok_by = {}
     for split in ("train", "test"):
-        rng = random.Random(f"{SEED}-{split}")
-        per_task = {}
         for task in ("sst2", "hatexplain", "cola"):
             cands = sources[task][split]
             classify(blackbox, task, cands)
@@ -297,7 +303,19 @@ def main() -> None:
                                         "accuracy": round(len(ok) / max(1, len(cands)), 4)}
             if task == "cola":
                 report[f"{split}/{task}"]["paradigms_correct"] = len({c["group"] for c in ok})
-            per_task[task] = select(ok, SIZES[split]["scored"], SIZES[split]["probe"], rng)
+            ok_by[(split, task)] = ok
+    used: set[str] = set()
+    for split in ("train", "test"):
+        rng = random.Random(f"{SEED}-{split}")
+        per_task = {}
+        for task in ("sst2", "hatexplain", "cola"):
+            extra = None
+            if split == "test":
+                # Surplus correctly-predicted train-split instances may serve as
+                # extra probes only (never scored, never shared with train).
+                extra = [c for c in ok_by[("train", task)] if c["source"] not in used]
+            per_task[task] = select(ok_by[(split, task)], SIZES[split]["scored"], SIZES[split]["probe"], rng, extra)
+            used.update(c["source"] for group in per_task[task] for c in group)
         payload = finalize(split, per_task, rng)
         target = TEST_OUT if split == "test" else TRAIN_OUT
         target.parent.mkdir(parents=True, exist_ok=True)

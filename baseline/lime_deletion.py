@@ -9,7 +9,9 @@ script to scripts/explainers/ (e.g. ``exec python -m baseline.lime_deletion``).
 Official LimeTextExplainer defaults: bag-of-words features (removing a word
 removes all occurrences), deletion perturbations that keep punctuation,
 number of removed words uniform in 1..d-1, cosine distance x100 with kernel
-width 25, weighted Ridge(alpha=1) on all features.
+width 25. The evaluator fits the weighted ridge (alpha = 1) surrogate on the
+token masks itself, so repeated words share one coefficient between their
+occurrences here, unlike the evaluator-internal baseline.
 """
 
 from __future__ import annotations
@@ -39,7 +41,7 @@ def join_tokens(task: str, tokens: list[str]) -> str:
     return text
 
 
-def explain(inst) -> list[float]:
+def explain(inst) -> None:
     vocab: list[str] = []
     feature_of: list[int | None] = []
     for tok in inst.tokens:
@@ -51,7 +53,7 @@ def explain(inst) -> list[float]:
             feature_of.append(None)
     d = len(vocab)
     if d < 2:
-        return [0.0] * len(inst.tokens)
+        return
     rng = np.random.RandomState(inst.seed)
     n = inst.budget
     data = np.ones((n + 1, d))
@@ -61,22 +63,18 @@ def explain(inst) -> list[float]:
         join_tokens(inst.task, [t for t, f in zip(inst.tokens, feature_of) if f is None or data[r, f] == 1])
         for r in range(1, n + 1)
     ]
-    probs = inst.query(texts)
-    label = inst.predicted_label
-    y = np.array([inst.original_probs[label]] + [p[label] for p in probs])
+    masks = [[1 if f is None or data[r, f] == 1 else 0 for f in feature_of] for r in range(1, n + 1)]
     cos = data.sum(1) / (np.linalg.norm(data, axis=1) * np.sqrt(d))
     w = np.sqrt(np.exp(-(((1 - cos) * 100) ** 2) / KERNEL_WIDTH ** 2))
-    xm = (w[:, None] * data).sum(0) / w.sum()
-    ym = (w * y).sum() / w.sum()
-    xc, yc = data - xm, y - ym
-    coef = np.linalg.solve(xc.T @ (xc * w[:, None]) + np.eye(d), xc.T @ (w * yc))
-    return [float(coef[f]) if f is not None else 0.0 for f in feature_of]
+    # The evaluator fits the weighted ridge surrogate on these masks itself.
+    inst.query(texts, masks, [float(v) for v in w[1:]])
 
 
 def main() -> None:
     client = OracleClient()
     for inst in client.instances():
-        client.explain(explain(inst))
+        explain(inst)
+        client.explain()
 
 
 if __name__ == "__main__":

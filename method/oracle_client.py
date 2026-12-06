@@ -1,10 +1,13 @@
 """Explainer-side client for the evaluator's black-box oracle.
 
 An explainer is launched by the evaluator with ``ORACLE_FD`` set. It receives
-one instance at a time, may query the black box on perturbed texts (each text
-counts against the per-instance budget), and must answer with one attribution
-score per token (higher = more important for the predicted label). See
-``briefing/evaluation.md`` for the message format.
+one instance at a time and may query the black box on perturbed texts (each
+text counts against the per-instance budget). Every query text is sent with
+the binary token mask it realises (1 = original token kept verbatim, 0 = its
+slot replaced or deleted) and a proximity weight in [0, 1]. The explainer
+then closes the instance; the evaluator fits the weighted linear surrogate
+on the recorded neighbourhood and uses its coefficients as the attributions.
+See ``briefing/evaluation.md`` for the message format.
 """
 
 from __future__ import annotations
@@ -29,11 +32,12 @@ class Instance:
     seed: int
     used: int = field(default=0)
 
-    def query(self, texts: list[str]) -> list[dict[str, float]]:
+    def query(self, texts: list[str], masks: list[list[int]], weights: list[float],
+              variant_weights: dict[str, list[float]] | None = None) -> list[dict[str, float]]:
         texts = [str(t) for t in texts]
         if not texts:
             return []
-        probs = self.client.query(texts)
+        probs = self.client.query(texts, masks, weights, variant_weights)
         self.used += len(texts)
         return probs
 
@@ -81,15 +85,25 @@ class OracleClient:
                 seed=int(msg["seed"]),
             )
 
-    def query(self, texts: list[str]) -> list[dict[str, float]]:
-        self._send({"type": "query", "texts": texts})
+    def query(self, texts: list[str], masks: list[list[int]], weights: list[float],
+              variant_weights: dict[str, list[float]] | None = None) -> list[dict[str, float]]:
+        payload = {
+            "type": "query",
+            "texts": texts,
+            "masks": [[int(v) for v in m] for m in masks],
+            "weights": [float(w) for w in weights],
+        }
+        if variant_weights:
+            payload["variant_weights"] = {k: [float(w) for w in v] for k, v in variant_weights.items()}
+        self._send(payload)
         msg = self._recv()
         if msg is None or msg.get("type") != "probs":
             raise RuntimeError(f"oracle refused query: {msg}")
         return msg["probs"]
 
-    def explain(self, attributions: list[float], variants: dict[str, list[float]] | None = None) -> None:
-        payload = {"type": "explanation", "attributions": [float(v) for v in attributions]}
-        if variants:
-            payload["variants"] = {k: [float(v) for v in vals] for k, vals in variants.items()}
+    def explain(self, target: str = "prob", ridge_alpha: float = 1.0, **extra) -> None:
+        """Close the current instance. ``target`` ("prob" or "logit") and
+        ``ridge_alpha`` choose the surrogate fit; anything else is ignored."""
+        payload = {"type": "explanation", "target": target, "ridge_alpha": float(ridge_alpha)}
+        payload.update(extra)
         self._send(payload)

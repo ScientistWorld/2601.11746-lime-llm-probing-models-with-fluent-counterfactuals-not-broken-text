@@ -4,13 +4,17 @@ The three BERT-base classifiers are public Hugging Face checkpoints, pinned by
 revision in ``scripts/download.sh``. Their weights are verified by SHA-256
 before anything is scored, so a swapped or edited predictor cannot be used.
 Explainers never receive these models: they only see probabilities returned
-by the oracle in ``harness.py``.
+by the oracle in ``harness.py``. While an explainer runs, the classifier
+directories are unreadable, and a run is refused if a byte-identical copy of
+a classifier's weights sits anywhere else in the workspace.
 """
 
 from __future__ import annotations
 
 import hashlib
+import os
 import re
+import stat
 from pathlib import Path
 
 import numpy as np
@@ -48,6 +52,45 @@ _WORD_RE = re.compile(r"[a-z]+")
 
 class BlackBoxError(RuntimeError):
     pass
+
+
+def classifier_dirs() -> list[Path]:
+    return [WORKSPACE / spec["dir"] for spec in MODELS.values()]
+
+
+def find_weight_copies(skip_top: tuple[str, ...] = (".git", "shared", "eval")) -> list[str]:
+    """Workspace files (outside the classifier directories) that are
+    byte-identical copies of a pinned classifier weight file."""
+    sizes = set()
+    for d in classifier_dirs():
+        try:
+            sizes.add((d / WEIGHTS_FILE).stat().st_size)
+        except OSError:
+            continue
+    pinned = {spec["sha256"] for spec in MODELS.values()}
+    originals = {d.resolve() for d in classifier_dirs()}
+    found = []
+    for root, dirs, files in os.walk(WORKSPACE):
+        here = Path(root)
+        if here == WORKSPACE:
+            dirs[:] = [d for d in dirs if d not in skip_top]
+        if here.resolve() in originals:
+            dirs[:] = []
+            continue
+        for name in files:
+            path = here / name
+            try:
+                st = path.lstat()
+            except OSError:
+                continue
+            if not stat.S_ISREG(st.st_mode) or st.st_size not in sizes:
+                continue
+            try:
+                if sha256_file(path) in pinned:
+                    found.append(str(path.relative_to(WORKSPACE)))
+            except OSError:
+                continue
+    return found
 
 
 def sha256_file(path: Path) -> str:

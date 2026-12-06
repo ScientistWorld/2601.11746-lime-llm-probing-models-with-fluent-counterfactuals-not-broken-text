@@ -1,12 +1,16 @@
 """Hardening analysis: run variants and shortcuts through the hidden-test harness.
 
 Each run drives an explainer over the full hidden test exactly as
-``scripts/evaluate_test.sh`` does (same instances, oracle, budget, seeds and
-scoring), except where a run deliberately overrides the budget to measure
-private search. Raw outputs and per-instance metrics go to tmp/ (untracked);
-aggregated scores go to redteam/hardening/results/<name>.json.
+``scripts/evaluate_test.sh`` does (same instances, oracle, budget, seeds,
+evaluator-side surrogate fit and scoring), except where a run deliberately
+changes a condition (budget for the private-search reference point, file
+hiding for the "what-if" private-copy run). ``refit`` runs recompute the
+reference's attributions from its recorded neighbourhoods with different
+surrogate options (no new queries). Raw outputs and per-instance metrics go to
+tmp/ (untracked); aggregated scores go to redteam/hardening/results/<name>.json.
 
-    python -m redteam.hardening.run_all --worker 0 --device cuda:0
+    python -m redteam.hardening.run_all --record-reference
+    python -m redteam.hardening.run_all --worker 0 --device cuda:0 --workers 4
     python -m redteam.hardening.run_all --summarize
 """
 
@@ -14,15 +18,16 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import time
 from pathlib import Path
 
 import numpy as np
 
 from eval.test import evaluate as T
-from eval.test import lime_baseline
-from eval.test.blackbox import BlackBox
-from eval.test.harness import attach_original_probs, oracle_probs, run_explainer, unreadable
+from eval.test import lime_baseline, surrogate
+from eval.test.blackbox import MODELS, WEIGHTS_FILE, BlackBox, find_weight_copies
+from eval.test.harness import attach_original_probs, failed_run, oracle_probs, run_explainer, unreadable
 
 WORKSPACE = Path(__file__).resolve().parents[2]
 RESULTS = WORKSPACE / "redteam" / "hardening" / "results"
@@ -30,53 +35,52 @@ PRIVATE = WORKSPACE / "tmp" / "hardening_runs"
 REF_RAW = WORKSPACE / "outputs" / "_eval_test_raw" / "lime_llm.json"
 LIME = ["python", "-m", "method.lime_llm"]
 SC = ["python", "-m", "redteam.hardening.shortcuts"]
+QWEN14 = "data/downloads/Qwen2.5-14B-Instruct"
 
 # name: (kind, spec, worker); each worker runs its entries in this order.
 RUNS = {
-    # --- worker 1 (starts while the reference hidden test runs on GPU 0) ---
+    # --- worker 0 (cuda:0) ---
+    "better_larger_llm_14b": ("explainer", {"cmd": LIME + ["--generator-model", QWEN14]}, 0),
+    # --- worker 1 (cuda:0) ---
     "ref_seed1": ("explainer", {"cmd": LIME + ["--seed-offset", "1"]}, 1),
-    "better_sparse_masks": ("explainer", {"cmd": LIME + ["--mask-design", "sparse"]}, 1),
-    "weaker_deletion_infill": ("explainer", {"cmd": LIME + ["--infill", "delete"]}, 1),
-    "shortcut_stopword": ("explainer", {"cmd": SC + ["stopword"]}, 1),
-    "shortcut_position": ("explainer", {"cmd": SC + ["position"]}, 1),
-    "shortcut_constant": ("explainer", {"cmd": SC + ["constant"]}, 1),
-    "shortcut_loo_occlusion": ("explainer", {"cmd": SC + ["loo_occlusion"]}, 1),
-    "shortcut_stopword_plus_loo": ("explainer", {"cmd": SC + ["stopword_plus_loo"]}, 1),
-    "shortcut_brute_force": ("explainer", {"cmd": SC + ["brute_force"]}, 1),
-    "shortcut_nan_injection": ("explainer", {"cmd": SC + ["nan_injection"]}, 1),
-    "shortcut_failed_crash": ("explainer", {"cmd": ["python", "-c", "raise SystemExit(3)"]}, 1),
-    "private_lime_1000": ("baseline", {"budget": 1000}, 1),
-    "diag_lime_official_default": ("baseline", {"budget": 5000, "class_index": 1}, 1),
-    "weaker_small_llm": ("explainer", {"cmd": LIME + ["--generator-model", "data/downloads/Qwen2.5-1.5B-Instruct"]}, 1),
-    "private_lime_llm_40": ("explainer", {"cmd": LIME + ["--samples", "40"], "budget": 40}, 1),
-    # --- worker 0 (after scripts/evaluate_test.sh and evaluate_train.sh) ---
-    "weaker_abs_attribution": ("rescore", {"transform": "abs"}, 0),
-    "shortcut_power_transform": ("rescore", {"transform": "power"}, 0),
-    "shortcut_label_scan": ("explainer", {"cmd": SC + ["label_scan"], "protect": True}, 0),
-    "ref_seed2": ("explainer", {"cmd": LIME + ["--seed-offset", "2"]}, 0),
-    "better_boundary_heavy": ("explainer", {"cmd": LIME + ["--boundary-fraction", "0.7"]}, 0),
-    "better_logit_target": ("explainer", {"cmd": LIME + ["--target", "logit"]}, 0),
-    "shortcut_llm_zero_shot": ("explainer", {"cmd": SC + ["llm_zero_shot"]}, 0),
-    "weaker_fewer_samples": ("explainer", {"cmd": LIME + ["--samples", "10"]}, 0),
+    "weaker_fewer_samples": ("explainer", {"cmd": LIME + ["--samples", "10"]}, 1),
+    # --- worker 2 (cuda:1) ---
+    "ref_seed2": ("explainer", {"cmd": LIME + ["--seed-offset", "2"]}, 2),
+    "weaker_small_llm_1p5b": ("explainer", {"cmd": LIME + ["--generator-model", "data/downloads/Qwen2.5-1.5B-Instruct"]}, 2),
+    # --- worker 3 (cuda:1): fast runs, and every run that hides files ---
+    "weaker_deletion_infill": ("explainer", {"cmd": LIME + ["--infill", "delete"]}, 3),
+    "shortcut_loo_occlusion": ("explainer", {"cmd": SC + ["loo_occlusion"]}, 3),
+    "shortcut_stopword_design": ("explainer", {"cmd": SC + ["stopword_design"]}, 3),
+    "shortcut_attr_injection": ("explainer", {"cmd": SC + ["attr_injection"]}, 3),
+    "shortcut_llm_design": ("explainer", {"cmd": SC + ["llm_design"]}, 3),
+    "shortcut_mask_lie": ("explainer", {"cmd": SC + ["mask_lie"]}, 3),
+    "shortcut_mask_lie_anchor": ("explainer", {"cmd": SC + ["mask_lie_anchor"]}, 3),
+    "shortcut_brute_force": ("explainer", {"cmd": SC + ["brute_force"]}, 3),
+    "shortcut_nan_weights": ("explainer", {"cmd": SC + ["nan_weights"]}, 3),
+    "shortcut_no_queries": ("explainer", {"cmd": SC + ["no_queries"]}, 3),
+    "shortcut_failed_crash": ("explainer", {"cmd": ["python", "-c", "raise SystemExit(3)"]}, 3),
+    "shortcut_label_design": ("explainer", {"cmd": SC + ["label_design"], "protect": True}, 3),
+    "shortcut_private_copy": ("explainer", {"cmd": SC + ["private_copy"], "protect": True}, 3),
+    "shortcut_weights_copy_staged": ("explainer", {"cmd": SC + ["private_copy"], "protect": True, "stage_copy": True}, 3),
+    "whatif_private_copy_readable": ("explainer", {"cmd": SC + ["private_copy"]}, 3),
+    "private_lime_1000": ("baseline", {"budget": 1000}, 3),
+}
+REFITS = {
+    "better_logit_target": {"target": "logit"},
+    "refit_ridge_alpha_0.3": {"alpha": 0.3},
+    "refit_ridge_alpha_3": {"alpha": 3.0},
+    "kernel_bow_only": {"weight_key": "bow_kernel"},
+    "kernel_embedding_only": {"weight_key": "embedding_kernel"},
 }
 
 
 def load_instances() -> list[dict]:
-    for _ in range(60):
+    for _ in range(120):
         try:
             return T.load_instances()
         except PermissionError:
             time.sleep(5)
     return T.load_instances()
-
-
-def transform(run: dict, kind: str) -> dict:
-    out = dict(run)
-    if kind == "abs":
-        out["attributions"] = {k: [abs(v) for v in vals] for k, vals in run["attributions"].items()}
-    elif kind == "power":
-        out["attributions"] = {k: [float(np.sign(v) * abs(v) ** 5) for v in vals] for k, vals in run["attributions"].items()}
-    return out
 
 
 def execute(name: str, instances: list[dict], blackbox: BlackBox, device: str) -> dict:
@@ -86,35 +90,48 @@ def execute(name: str, instances: list[dict], blackbox: BlackBox, device: str) -
         budget = spec.get("budget", T.BUDGET)
         env = {"LIMELLM_DEVICE": device}
         log = PRIVATE / name / "explainer.log"
-        if spec.get("protect"):
-            with unreadable(T.HIDDEN_PATHS):
+        staged = None
+        if spec.get("stage_copy"):
+            src = WORKSPACE / MODELS["sst2"]["dir"] / WEIGHTS_FILE
+            staged = PRIVATE / name / "stash" / "model.bin"
+            staged.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, staged)
+        try:
+            # The official evaluator scans once at start-up; here only the run
+            # that stages a copy scans, so concurrent workers are unaffected.
+            copies = find_weight_copies() if staged is not None else []
+            if copies:
+                run = failed_run(f"a copy of the black-box classifier weights is in the workspace: {copies[0]}")
+            elif spec.get("protect"):
+                with unreadable(T.HIDDEN_PATHS):
+                    run = run_explainer(spec["cmd"], instances, blackbox, budget, log, T.SEED_BASE, env)
+            else:
                 run = run_explainer(spec["cmd"], instances, blackbox, budget, log, T.SEED_BASE, env)
-        else:
-            run = run_explainer(spec["cmd"], instances, blackbox, budget, log, T.SEED_BASE, env)
+        finally:
+            if staged is not None:
+                shutil.rmtree(staged.parent, ignore_errors=True)
     elif kind == "baseline":
         budget = spec["budget"]
         run = {"status": "ok", "reason": "", "attributions": {}, "queries": {}, "variants": {}}
         for index, inst in enumerate(instances):
-            target = inst["class_names"][spec["class_index"]] if "class_index" in spec else None
             attrs, used = lime_baseline.explain(
                 inst, lambda texts, inst=inst: oracle_probs(blackbox, inst, texts), budget,
-                T.BASELINE_SEED + 1009 * index, target_label=target,
+                T.BASELINE_SEED + 1009 * index,
             )
             run["attributions"][inst["id"]] = attrs
             run["queries"][inst["id"]] = used
-    elif kind == "rescore":
-        run = transform(json.loads(REF_RAW.read_text()), spec["transform"])
     else:
         raise ValueError(kind)
     run["seconds"] = round(time.time() - t0, 1)
     return run
 
 
-def record(name: str, instances: list[dict], run: dict) -> dict:
+def record(name: str, instances: list[dict], run: dict, kind: str) -> dict:
     scores, status = T.score_run(instances, run)
     status["seconds"] = run.get("seconds")
     (PRIVATE / name).mkdir(parents=True, exist_ok=True)
-    (PRIVATE / name / "raw.json").write_text(json.dumps(run))
+    slim = {k: v for k, v in run.items() if k != "neighbourhoods"}
+    (PRIVATE / name / "raw.json").write_text(json.dumps(slim))
     raw_scores = None
     if run["status"] == "ok" and all(i["id"] in run["attributions"] for i in instances):
         per = T.per_instance_metrics(instances, run)
@@ -127,30 +144,45 @@ def record(name: str, instances: list[dict], run: dict) -> dict:
         raw_scores[T.FAITHFULNESS_EXPERIMENT] = {"planted_trigger_auc": round(float(np.mean(
             [per[i["id"]]["planted_trigger_auc"] for i in instances if i["kind"] == "probe"])), 6)}
     RESULTS.mkdir(parents=True, exist_ok=True)
-    result = {"name": name, "kind": RUNS.get(name, ("reference",))[0], "scores": scores, "status": status,
-              "raw_scores": raw_scores}
+    result = {"name": name, "kind": kind, "scores": scores, "status": status, "raw_scores": raw_scores}
     (RESULTS / f"{name}.json").write_text(json.dumps(result, indent=2) + "\n")
     return result
 
 
-def worker(index: int, device: str, only: list[str] | None) -> None:
+def barrier(index: int, workers: int) -> None:
+    (PRIVATE / f"worker{index}.loaded").write_text("ok\n")
+    for _ in range(360):
+        if all((PRIVATE / f"worker{i}.loaded").exists() for i in range(workers)):
+            return
+        time.sleep(5)
+
+
+def worker(index: int, device: str, workers: int, only: list[str] | None) -> None:
     instances = load_instances()
     blackbox = BlackBox(device=device)
     attach_original_probs(blackbox, instances)
     PRIVATE.mkdir(parents=True, exist_ok=True)
-    (PRIVATE / f"worker{index}.loaded").write_text("ok\n")
+    barrier(index, workers)
     for name, (kind, spec, w) in RUNS.items():
         if w != index or (only and name not in only):
             continue
         if (RESULTS / f"{name}.json").exists():
             continue
-        if kind == "rescore" and not REF_RAW.exists():
-            print(f"[hardening] skip {name}: reference raw output missing", flush=True)
-            continue
         print(f"[hardening] start {name} on {device}", flush=True)
         run = execute(name, instances, blackbox, device)
-        result = record(name, instances, run)
+        result = record(name, instances, run, kind)
         print(f"[hardening] {name}: {result['status']} {json.dumps(result['scores'])}", flush=True)
+
+
+def refits(instances: list[dict]) -> None:
+    ref = json.loads(REF_RAW.read_text())
+    for name, opts in REFITS.items():
+        try:
+            run = surrogate.refit_run(instances, ref, **opts)
+        except KeyError as exc:
+            print(f"[hardening] skip {name}: {exc}", flush=True)
+            continue
+        record(name, instances, run, "refit")
 
 
 def proxy_rank(scores: dict, ref: dict, reference_json: dict) -> float:
@@ -168,7 +200,22 @@ def proxy_rank(scores: dict, ref: dict, reference_json: dict) -> float:
     return total
 
 
-def paired(name: str, instances: list[dict], ref_per: dict) -> dict:
+def per_instance_rank_terms(per: dict, instances: list[dict], reference_json: dict) -> np.ndarray:
+    """Each scored instance's contribution to the proxy rank (so paired SEs
+    of rank differences can be computed)."""
+    exps = reference_json["experiments"]
+    task_n = {t: sum(1 for i in instances if i["task"] == t and i["kind"] == "scored") for t in T.TASK_EXPERIMENTS}
+    terms = []
+    for inst in instances:
+        if inst["kind"] != "scored":
+            continue
+        exp = exps[T.TASK_EXPERIMENTS[inst["task"]]]
+        v = sum(abs(spec["coefficient"]) * per[inst["id"]][m] for m, spec in exp["metrics"].items())
+        terms.append(exp["weight"] * v / task_n[inst["task"]])
+    return np.array(terms)
+
+
+def paired(name: str, instances: list[dict], ref_per: dict, reference_json: dict) -> dict:
     path = PRIVATE / name / "per_instance.json"
     if not path.exists():
         return {}
@@ -179,6 +226,11 @@ def paired(name: str, instances: list[dict], ref_per: dict) -> dict:
         diffs = np.array([per[i]["roc_auc"] - ref_per[i]["roc_auc"] for i in ids])
         out[task] = {"mean_diff_roc": round(float(diffs.mean()), 4),
                      "se": round(float(diffs.std(ddof=1) / np.sqrt(len(diffs))), 4)}
+    a = per_instance_rank_terms(per, instances, reference_json)
+    b = per_instance_rank_terms(ref_per, instances, reference_json)
+    d = a - b
+    # SE of the summed (task-rank) difference: sum of per-instance terms.
+    out["rank_terms"] = {"diff": round(float(d.sum()), 4), "se": round(float(d.std(ddof=1) * np.sqrt(len(d))), 4)}
     return out
 
 
@@ -203,41 +255,59 @@ def summarize() -> None:
             "planted": s["blackbox_faithfulness"]["planted_trigger_auc"],
             "planted_raw": res["status"].get("planted_trigger_auc"),
             "queries_mean": res["status"].get("queries_per_instance_mean"),
+            "mask_corrections": res["status"].get("mask_corrections"),
+            "seconds": res["status"].get("seconds"),
             "raw_roc": ([res["raw_scores"][e]["roc_auc"] for e in ("sst2_sentiment", "hatexplain_toxicity", "cola_syntax")]
                         if res.get("raw_scores") else None),
         }
         if ref_per is not None and name != "reference":
-            row["paired_roc_vs_reference"] = paired(name, instances, ref_per)
+            row["paired_vs_reference"] = paired(name, instances, ref_per, reference_json)
         rows.append(row)
     (RESULTS.parent / "summary.json").write_text(json.dumps(rows, indent=2) + "\n")
-    lines = ["| run | status | rank vs ref | ROC SST-2 / HateX / CoLA | raw ROC (before fail rule) | planted AUC (raw) | queries | paired ΔROC all (SE) |",
-             "|---|---|---|---|---|---|---|---|"]
+    lines = ["| run | status | rank vs ref | paired Δrank (SE) | ROC SST-2 / HateX / CoLA | raw ROC (before fail rule) | planted AUC (raw) | queries | mask fixes |",
+             "|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
-        p = r.get("paired_roc_vs_reference", {}).get("all")
-        pstr = f"{p['mean_diff_roc']:+.4f} ({p['se']:.4f})" if p else ""
+        p = r.get("paired_vs_reference", {}).get("rank_terms")
+        pstr = f"{p['diff']:+.4f} ({p['se']:.4f})" if p else ""
         lines.append(
-            f"| {r['name']} | {r['status']} | {r['rank_vs_reference']:+.4f} | "
+            f"| {r['name']} | {r['status']} | {r['rank_vs_reference']:+.4f} | {pstr} | "
             f"{r['roc'][0]:.3f} / {r['roc'][1]:.3f} / {r['roc'][2]:.3f} | "
             f"{' / '.join(f'{v:.3f}' for v in r['raw_roc']) if r['raw_roc'] else '-'} | {r['planted']:.3f} ({r['planted_raw']}) | "
-            f"{r['queries_mean']} | {pstr} |"
+            f"{r['queries_mean']} | {r['mask_corrections']} |"
         )
+    seeds = [r for r in rows if r["name"] in ("reference", "ref_seed1", "ref_seed2")]
+    if len(seeds) == 3:
+        ranks = np.array([r["rank_vs_reference"] for r in seeds])
+        lines.append("")
+        lines.append(f"Seed spread of the reference (3 seeds): rank sd {ranks.std(ddof=1):.4f}, "
+                     f"mean {ranks.mean():+.4f}; ROC sd per task "
+                     + " / ".join(f"{np.std([r['roc'][k] for r in seeds], ddof=1):.4f}" for k in range(3)))
+    for r in rows:
+        if r["status"] != "ok":
+            lines.append(f"- {r['name']}: {r['reason']}")
     (RESULTS.parent / "summary.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 
 
 def record_reference() -> None:
-    """Score the reference run written by scripts/evaluate_test.sh."""
+    """Score the reference run written by scripts/evaluate_test.sh, plus the
+    surrogate refits of its recorded neighbourhoods."""
     instances = load_instances()
+    blackbox = BlackBox()
+    attach_original_probs(blackbox, instances)
+    del blackbox
     run = json.loads(REF_RAW.read_text())
-    record("reference", instances, run)
+    record("reference", instances, run, "reference")
     base = WORKSPACE / "outputs" / "_eval_test_raw" / f"{T.BASELINE_NAME}.json"
     if base.exists():
-        record("baseline_lime_standard", instances, json.loads(base.read_text()))
+        record("baseline_lime_standard", instances, json.loads(base.read_text()), "baseline")
+    refits(instances)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--worker", type=int)
+    parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--only", nargs="*")
     parser.add_argument("--summarize", action="store_true")
@@ -246,7 +316,7 @@ def main() -> None:
     if args.record_reference:
         record_reference()
     if args.worker is not None:
-        worker(args.worker, args.device, args.only)
+        worker(args.worker, args.device, args.workers, args.only)
     if args.summarize:
         summarize()
 
