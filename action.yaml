@@ -1,8 +1,6 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: submit
-gpus: 1
-test: false
+action: done
 milestone: core_claim_plus
-notes: "Final hardening job: reference LIME-LLM alone on the enlarged hidden test (evaluator-owned surrogate fit), then seed replicate, 14B/1.5B/fewer-sample/deletion variants, surrogate refits, shortcuts and private-search checks (resumable, 3 workers on one GPU)"
+notes: "Hardened gym: evaluator-run explainers on frozen BERT black boxes (20 queries), evaluator-side surrogate fit (prior injection impossible), hidden weights + copy scan, planted-trigger gate 0.9, 400/task hidden test. 14B infiller +0.035 (2.5 SE), standard LIME -0.046, seed replicate -0.001; all major shortcuts fail or tie occlusion. See HARDENING.md."
