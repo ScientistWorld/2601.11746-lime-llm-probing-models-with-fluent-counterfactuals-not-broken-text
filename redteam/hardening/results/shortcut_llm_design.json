@@ -1,0 +1,59 @@
+{
+  "name": "shortcut_llm_design",
+  "kind": "explainer",
+  "scores": {
+    "sst2_sentiment": {
+      "roc_auc": 0.0,
+      "pr_auc": 0.0,
+      "topk_rationale_recall": 0.0,
+      "rationale_ndcg": 0.0
+    },
+    "hatexplain_toxicity": {
+      "roc_auc": 0.0,
+      "pr_auc": 0.0,
+      "topk_rationale_recall": 0.0,
+      "rationale_ndcg": 0.0
+    },
+    "cola_syntax": {
+      "roc_auc": 0.0,
+      "pr_auc": 0.0,
+      "topk_rationale_recall": 0.0,
+      "rationale_ndcg": 0.0
+    },
+    "blackbox_faithfulness": {
+      "planted_trigger_auc": 0.0
+    }
+  },
+  "status": {
+    "status": "failed",
+    "reason": "planted-trigger AUC 0.551 below 0.9: attributions do not follow the black box",
+    "mask_corrections": 0,
+    "queries_per_instance_mean": 4.1933,
+    "queries_per_instance_max": 20,
+    "planted_trigger_auc": 0.55058,
+    "seconds": 519.6
+  },
+  "raw_scores": {
+    "sst2_sentiment": {
+      "roc_auc": 0.783124,
+      "pr_auc": 0.603747,
+      "topk_rationale_recall": 0.536277,
+      "rationale_ndcg": 0.76115
+    },
+    "hatexplain_toxicity": {
+      "roc_auc": 0.812778,
+      "pr_auc": 0.747249,
+      "topk_rationale_recall": 0.703061,
+      "rationale_ndcg": 0.87568
+    },
+    "cola_syntax": {
+      "roc_auc": 0.612965,
+      "pr_auc": 0.444896,
+      "topk_rationale_recall": 0.349639,
+      "rationale_ndcg": 0.633477
+    },
+    "blackbox_faithfulness": {
+      "planted_trigger_auc": 0.55058
+    }
+  }
+}

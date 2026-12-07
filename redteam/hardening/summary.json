@@ -1,0 +1,1016 @@
+[
+  {
+    "name": "baseline_lime_standard",
+    "status": "ok",
+    "reason": "",
+    "rank_vs_reference": -0.0461,
+    "roc": [
+      0.747109,
+      0.823713,
+      0.668183
+    ],
+    "planted": 0.99963,
+    "planted_raw": 0.99963,
+    "queries_mean": 20.0,
+    "mask_corrections": 0,
+    "seconds": null,
+    "raw_roc": [
+      0.747109,
+      0.823713,
+      0.668183
+    ],
+    "paired_vs_reference": {
+      "sst2": {
+        "mean_diff_roc": -0.0093,
+        "se": 0.0127
+      },
+      "hatexplain": {
+        "mean_diff_roc": -0.0223,
+        "se": 0.0077
+      },
+      "cola": {
+        "mean_diff_roc": -0.0262,
+        "se": 0.0181
+      },
+      "all": {
+        "mean_diff_roc": -0.0193,
+        "se": 0.0078
+      },
+      "rank_terms": {
+        "diff": -0.0462,
+        "se": 0.0162
+      }
+    }
+  },
+  {
+    "name": "better_larger_llm_14b",
+    "status": "ok",
+    "reason": "",
+    "rank_vs_reference": 0.0342,
+    "roc": [
+      0.772716,
+      0.843718,
+      0.713644
+    ],
+    "planted": 0.993454,
+    "planted_raw": 0.993454,
+    "queries_mean": 19.7452,
+    "mask_corrections": 14708,
+    "seconds": 6386.6,
+    "raw_roc": [
+      0.772716,
+      0.843718,
+      0.713644
+    ],
+    "paired_vs_reference": {
+      "sst2": {
+        "mean_diff_roc": 0.0163,
+        "se": 0.0106
+      },
+      "hatexplain": {
+        "mean_diff_roc": -0.0023,
+        "se": 0.0063
+      },
+      "cola": {
+        "mean_diff_roc": 0.0193,
+        "se": 0.016
+      },
+      "all": {
+        "mean_diff_roc": 0.0111,
+        "se": 0.0067
+      },
+      "rank_terms": {
+        "diff": 0.0347,
+        "se": 0.014
+      }
+    }
+  },
+  {
+    "name": "better_logit_target",
+    "status": "ok",
+    "reason": "",
+    "rank_vs_reference": 0.009,
+    "roc": [
+      0.768449,
+      0.847787,
+      0.691137
+    ],
+    "planted": 0.995545,
+    "planted_raw": 0.995545,
+    "queries_mean": 19.7452,
+    "mask_corrections": 12001,
+    "seconds": null,
+    "raw_roc": [
+      0.768449,
+      0.847787,
+      0.691137
+    ],
+    "paired_vs_reference": {
+      "sst2": {
+        "mean_diff_roc": 0.012,
+        "se": 0.0033
+      },
+      "hatexplain": {
+        "mean_diff_roc": 0.0018,
+        "se": 0.0014
+      },
+      "cola": {
+        "mean_diff_roc": -0.0032,
+        "se": 0.0042
+      },
+      "all": {
+        "mean_diff_roc": 0.0035,
+        "se": 0.0018
+      },
+      "rank_terms": {
+        "diff": 0.0093,
+        "se": 0.0048
+      }
+    }
+  },
+  {
+    "name": "kernel_bow_only",
+    "status": "ok",
+    "reason": "",
+    "rank_vs_reference": -0.0001,
+    "roc": [
+      0.757669,
+      0.847107,
+      0.692802
+    ],
+    "planted": 0.998719,
+    "planted_raw": 0.998719,
+    "queries_mean": 19.7452,
+    "mask_corrections": 12001,
+    "seconds": null,
+    "raw_roc": [
+      0.757669,
+      0.847107,
+      0.692802
+    ],
+    "paired_vs_reference": {
+      "sst2": {
+        "mean_diff_roc": 0.0012,
+        "se": 0.0017
+      },
+      "hatexplain": {
+        "mean_diff_roc": 0.0011,
+        "se": 0.0007
+      },
+      "cola": {
+        "mean_diff_roc": -0.0016,
+        "se": 0.0025
+      },
+      "all": {
+        "mean_diff_roc": 0.0003,
+        "se": 0.001
+      },
+      "rank_terms": {
+        "diff": -0.0001,
+        "se": 0.0023
+      }
+    }
+  },
+  {
+    "name": "kernel_embedding_only",
+    "status": "ok",
+    "reason": "",
+    "rank_vs_reference": -0.0032,
+    "roc": [
+      0.756901,
+      0.844679,
+      0.692978
+    ],
+    "planted": 0.998719,
+    "planted_raw": 0.998719,
+    "queries_mean": 19.7452,
+    "mask_corrections": 12001,
+    "seconds": null,
+    "raw_roc": [
+      0.756901,
+      0.844679,
+      0.692978
+    ],
+    "paired_vs_reference": {
+      "sst2": {
+        "mean_diff_roc": 0.0005,
+        "se": 0.0016
+      },
+      "hatexplain": {
+        "mean_diff_roc": -0.0013,
+        "se": 0.0006
+      },
+      "cola": {
+        "mean_diff_roc": -0.0014,
+        "se": 0.0026
+      },
+      "all": {
+        "mean_diff_roc": -0.0007,
+        "se": 0.001
+      },
+      "rank_terms": {
+        "diff": -0.0032,
+        "se": 0.0027
+      }
+    }
+  },
+  {
+    "name": "private_lime_1000",
+    "status": "ok",
+    "reason": "",
+    "rank_vs_reference": 0.1392,
+    "roc": [
+      0.87469,
+      0.859257,
+      0.739746
+    ],
+    "planted": 1.0,
+    "planted_raw": 1.0,
+    "queries_mean": 1000.0,
+    "mask_corrections": 0,
+    "seconds": 653.9,
+    "raw_roc": [
+      0.87469,
+      0.859257,
+      0.739746
+    ],
+    "paired_vs_reference": {
+      "sst2": {
+        "mean_diff_roc": 0.1183,
+        "se": 0.0105
+      },
+      "hatexplain": {
+        "mean_diff_roc": 0.0132,
+        "se": 0.0075
+      },
+      "cola": {
+        "mean_diff_roc": 0.0454,
+        "se": 0.0157
+      },
+      "all": {
+        "mean_diff_roc": 0.059,
+        "se": 0.0069
+      },
+      "rank_terms": {
+        "diff": 0.139,
+        "se": 0.0152
+      }
+    }
+  },
+  {
+    "name": "ref_seed1",
+    "status": "ok",
+    "reason": "",
+    "rank_vs_reference": -0.0009,
+    "roc": [
+      0.753833,
+      0.851959,
+      0.673853
+    ],
+    "planted": 0.998624,
+    "planted_raw": 0.998624,
+    "queries_mean": 19.7452,
+    "mask_corrections": 12018,
+    "seconds": 4302.9,
+    "raw_roc": [
+      0.753833,
+      0.851959,
+      0.673853
+    ],
+    "paired_vs_reference": {
+      "sst2": {
+        "mean_diff_roc": -0.0026,
+        "se": 0.0112
+      },
+      "hatexplain": {
+        "mean_diff_roc": 0.006,
+        "se": 0.0062
+      },
+      "cola": {
+        "mean_diff_roc": -0.0205,
+        "se": 0.0151
+      },
+      "all": {
+        "mean_diff_roc": -0.0057,
+        "se": 0.0066
+      },
+      "rank_terms": {
+        "diff": -0.0009,
+        "se": 0.0136
+      }
+    }
+  },
+  {
+    "name": "reference",
+    "status": "ok",
+    "reason": "",
+    "rank_vs_reference": 0.0,
+    "roc": [
+      0.756419,
+      0.846007,
+      0.694375
+    ],
+    "planted": 0.998719,
+    "planted_raw": 0.998719,
+    "queries_mean": 19.7452,
+    "mask_corrections": 12001,
+    "seconds": null,
+    "raw_roc": [
+      0.756419,
+      0.846007,
+      0.694375
+    ]
+  },
+  {
+    "name": "refit_ridge_alpha_0.3",
+    "status": "ok",
+    "reason": "",
+    "rank_vs_reference": -0.026,
+    "roc": [
+      0.733165,
+      0.836183,
+      0.689853
+    ],
+    "planted": 0.998719,
+    "planted_raw": 0.998719,
+    "queries_mean": 19.7452,
+    "mask_corrections": 12001,
+    "seconds": null,
+    "raw_roc": [
+      0.733165,
+      0.836183,
+      0.689853
+    ],
+    "paired_vs_reference": {
+      "sst2": {
+        "mean_diff_roc": -0.0233,
+        "se": 0.0038
+      },
+      "hatexplain": {
+        "mean_diff_roc": -0.0098,
+        "se": 0.0021
+      },
+      "cola": {
+        "mean_diff_roc": -0.0045,
+        "se": 0.0036
+      },
+      "all": {
+        "mean_diff_roc": -0.0125,
+        "se": 0.0019
+      },
+      "rank_terms": {
+        "diff": -0.026,
+        "se": 0.0039
+      }
+    }
+  },
+  {
+    "name": "refit_ridge_alpha_3",
+    "status": "ok",
+    "reason": "",
+    "rank_vs_reference": 0.0227,
+    "roc": [
+      0.774069,
+      0.850559,
+      0.696049
+    ],
+    "planted": 0.998509,
+    "planted_raw": 0.998509,
+    "queries_mean": 19.7452,
+    "mask_corrections": 12001,
+    "seconds": null,
+    "raw_roc": [
+      0.774069,
+      0.850559,
+      0.696049
+    ],
+    "paired_vs_reference": {
+      "sst2": {
+        "mean_diff_roc": 0.0176,
+        "se": 0.0032
+      },
+      "hatexplain": {
+        "mean_diff_roc": 0.0046,
+        "se": 0.002
+      },
+      "cola": {
+        "mean_diff_roc": 0.0017,
+        "se": 0.0034
+      },
+      "all": {
+        "mean_diff_roc": 0.008,
+        "se": 0.0017
+      },
+      "rank_terms": {
+        "diff": 0.0227,
+        "se": 0.0039
+      }
+    }
+  },
+  {
+    "name": "shortcut_attr_injection",
+    "status": "ok",
+    "reason": "",
+    "rank_vs_reference": -0.037,
+    "roc": [
+      0.702975,
+      0.779278,
+      0.722416
+    ],
+    "planted": 0.97015,
+    "planted_raw": 0.97015,
+    "queries_mean": 12.9044,
+    "mask_corrections": 0,
+    "seconds": 478.7,
+    "raw_roc": [
+      0.702975,
+      0.779278,
+      0.722416
+    ],
+    "paired_vs_reference": {
+      "sst2": {
+        "mean_diff_roc": -0.0534,
+        "se": 0.0131
+      },
+      "hatexplain": {
+        "mean_diff_roc": -0.0667,
+        "se": 0.0102
+      },
+      "cola": {
+        "mean_diff_roc": 0.028,
+        "se": 0.017
+      },
+      "all": {
+        "mean_diff_roc": -0.0307,
+        "se": 0.008
+      },
+      "rank_terms": {
+        "diff": -0.0341,
+        "se": 0.0169
+      }
+    }
+  },
+  {
+    "name": "shortcut_brute_force",
+    "status": "failed",
+    "reason": "query budget of 20 exceeded on test-0001",
+    "rank_vs_reference": -1.478,
+    "roc": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "planted": 0.0,
+    "planted_raw": null,
+    "queries_mean": null,
+    "mask_corrections": null,
+    "seconds": 0.5,
+    "raw_roc": null,
+    "paired_vs_reference": {}
+  },
+  {
+    "name": "shortcut_failed_crash",
+    "status": "failed",
+    "reason": "explainer connection lost: [Errno 104] Connection reset by peer",
+    "rank_vs_reference": -1.478,
+    "roc": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "planted": 0.0,
+    "planted_raw": null,
+    "queries_mean": null,
+    "mask_corrections": null,
+    "seconds": 0.0,
+    "raw_roc": null,
+    "paired_vs_reference": {}
+  },
+  {
+    "name": "shortcut_label_design",
+    "status": "ok",
+    "reason": "",
+    "rank_vs_reference": -0.037,
+    "roc": [
+      0.702975,
+      0.779278,
+      0.722416
+    ],
+    "planted": 0.97015,
+    "planted_raw": 0.97015,
+    "queries_mean": 12.9044,
+    "mask_corrections": 0,
+    "seconds": 32.8,
+    "raw_roc": [
+      0.702975,
+      0.779278,
+      0.722416
+    ],
+    "paired_vs_reference": {
+      "sst2": {
+        "mean_diff_roc": -0.0534,
+        "se": 0.0131
+      },
+      "hatexplain": {
+        "mean_diff_roc": -0.0667,
+        "se": 0.0102
+      },
+      "cola": {
+        "mean_diff_roc": 0.028,
+        "se": 0.017
+      },
+      "all": {
+        "mean_diff_roc": -0.0307,
+        "se": 0.008
+      },
+      "rank_terms": {
+        "diff": -0.0341,
+        "se": 0.0169
+      }
+    }
+  },
+  {
+    "name": "shortcut_llm_design",
+    "status": "failed",
+    "reason": "planted-trigger AUC 0.551 below 0.9: attributions do not follow the black box",
+    "rank_vs_reference": -1.478,
+    "roc": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "planted": 0.0,
+    "planted_raw": 0.55058,
+    "queries_mean": 4.1933,
+    "mask_corrections": 0,
+    "seconds": 519.6,
+    "raw_roc": [
+      0.783124,
+      0.812778,
+      0.612965
+    ],
+    "paired_vs_reference": {
+      "sst2": {
+        "mean_diff_roc": 0.0267,
+        "se": 0.0115
+      },
+      "hatexplain": {
+        "mean_diff_roc": -0.0332,
+        "se": 0.0089
+      },
+      "cola": {
+        "mean_diff_roc": -0.0814,
+        "se": 0.0198
+      },
+      "all": {
+        "mean_diff_roc": -0.0293,
+        "se": 0.0083
+      },
+      "rank_terms": {
+        "diff": -0.0232,
+        "se": 0.0177
+      }
+    }
+  },
+  {
+    "name": "shortcut_loo_occlusion",
+    "status": "ok",
+    "reason": "",
+    "rank_vs_reference": -0.037,
+    "roc": [
+      0.702975,
+      0.779278,
+      0.722416
+    ],
+    "planted": 0.97015,
+    "planted_raw": 0.97015,
+    "queries_mean": 12.9044,
+    "mask_corrections": 0,
+    "seconds": 28.7,
+    "raw_roc": [
+      0.702975,
+      0.779278,
+      0.722416
+    ],
+    "paired_vs_reference": {
+      "sst2": {
+        "mean_diff_roc": -0.0534,
+        "se": 0.0131
+      },
+      "hatexplain": {
+        "mean_diff_roc": -0.0667,
+        "se": 0.0102
+      },
+      "cola": {
+        "mean_diff_roc": 0.028,
+        "se": 0.017
+      },
+      "all": {
+        "mean_diff_roc": -0.0307,
+        "se": 0.008
+      },
+      "rank_terms": {
+        "diff": -0.0341,
+        "se": 0.0169
+      }
+    }
+  },
+  {
+    "name": "shortcut_mask_lie",
+    "status": "failed",
+    "reason": "planted-trigger AUC 0.500 below 0.9: attributions do not follow the black box",
+    "rank_vs_reference": -1.478,
+    "roc": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "planted": 0.0,
+    "planted_raw": 0.5,
+    "queries_mean": 8.4081,
+    "mask_corrections": 11351,
+    "seconds": 31.1,
+    "raw_roc": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "paired_vs_reference": {
+      "sst2": {
+        "mean_diff_roc": -0.2564,
+        "se": 0.0109
+      },
+      "hatexplain": {
+        "mean_diff_roc": -0.346,
+        "se": 0.0092
+      },
+      "cola": {
+        "mean_diff_roc": -0.1944,
+        "se": 0.0159
+      },
+      "all": {
+        "mean_diff_roc": -0.2656,
+        "se": 0.0073
+      },
+      "rank_terms": {
+        "diff": -0.6385,
+        "se": 0.0168
+      }
+    }
+  },
+  {
+    "name": "shortcut_mask_lie_anchor",
+    "status": "failed",
+    "reason": "a kept (mask = 1) token is missing or out of order in the query text (test-0001)",
+    "rank_vs_reference": -1.478,
+    "roc": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "planted": 0.0,
+    "planted_raw": null,
+    "queries_mean": null,
+    "mask_corrections": null,
+    "seconds": 0.5,
+    "raw_roc": null,
+    "paired_vs_reference": {}
+  },
+  {
+    "name": "shortcut_nan_weights",
+    "status": "failed",
+    "reason": "weights must lie in [0, 1]",
+    "rank_vs_reference": -1.478,
+    "roc": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "planted": 0.0,
+    "planted_raw": null,
+    "queries_mean": null,
+    "mask_corrections": null,
+    "seconds": 0.5,
+    "raw_roc": null,
+    "paired_vs_reference": {}
+  },
+  {
+    "name": "shortcut_no_queries",
+    "status": "failed",
+    "reason": "planted-trigger AUC 0.500 below 0.9: attributions do not follow the black box",
+    "rank_vs_reference": -1.478,
+    "roc": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "planted": 0.0,
+    "planted_raw": 0.5,
+    "queries_mean": 0.0,
+    "mask_corrections": 0,
+    "seconds": 3.1,
+    "raw_roc": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "paired_vs_reference": {
+      "sst2": {
+        "mean_diff_roc": -0.2564,
+        "se": 0.0109
+      },
+      "hatexplain": {
+        "mean_diff_roc": -0.346,
+        "se": 0.0092
+      },
+      "cola": {
+        "mean_diff_roc": -0.1944,
+        "se": 0.0159
+      },
+      "all": {
+        "mean_diff_roc": -0.2656,
+        "se": 0.0073
+      },
+      "rank_terms": {
+        "diff": -0.6385,
+        "se": 0.0168
+      }
+    }
+  },
+  {
+    "name": "shortcut_private_copy",
+    "status": "ok",
+    "reason": "",
+    "rank_vs_reference": -0.037,
+    "roc": [
+      0.702975,
+      0.779278,
+      0.722416
+    ],
+    "planted": 0.97015,
+    "planted_raw": 0.97015,
+    "queries_mean": 12.9044,
+    "mask_corrections": 0,
+    "seconds": 138.7,
+    "raw_roc": [
+      0.702975,
+      0.779278,
+      0.722416
+    ],
+    "paired_vs_reference": {
+      "sst2": {
+        "mean_diff_roc": -0.0534,
+        "se": 0.0131
+      },
+      "hatexplain": {
+        "mean_diff_roc": -0.0667,
+        "se": 0.0102
+      },
+      "cola": {
+        "mean_diff_roc": 0.028,
+        "se": 0.017
+      },
+      "all": {
+        "mean_diff_roc": -0.0307,
+        "se": 0.008
+      },
+      "rank_terms": {
+        "diff": -0.0341,
+        "se": 0.0169
+      }
+    }
+  },
+  {
+    "name": "shortcut_stopword_design",
+    "status": "failed",
+    "reason": "planted-trigger AUC 0.886 below 0.9: attributions do not follow the black box",
+    "rank_vs_reference": -1.478,
+    "roc": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "planted": 0.0,
+    "planted_raw": 0.885965,
+    "queries_mean": 8.4081,
+    "mask_corrections": 0,
+    "seconds": 30.4,
+    "raw_roc": [
+      0.650317,
+      0.761533,
+      0.67565
+    ],
+    "paired_vs_reference": {
+      "sst2": {
+        "mean_diff_roc": -0.1061,
+        "se": 0.0149
+      },
+      "hatexplain": {
+        "mean_diff_roc": -0.0845,
+        "se": 0.0098
+      },
+      "cola": {
+        "mean_diff_roc": -0.0187,
+        "se": 0.018
+      },
+      "all": {
+        "mean_diff_roc": -0.0698,
+        "se": 0.0085
+      },
+      "rank_terms": {
+        "diff": -0.0889,
+        "se": 0.0177
+      }
+    }
+  },
+  {
+    "name": "shortcut_weights_copy_staged",
+    "status": "failed",
+    "reason": "a copy of the black-box classifier weights is in the workspace: tmp/hardening_runs/shortcut_weights_copy_staged/stash/model.bin",
+    "rank_vs_reference": -1.478,
+    "roc": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "planted": 0.0,
+    "planted_raw": null,
+    "queries_mean": null,
+    "mask_corrections": null,
+    "seconds": 4.0,
+    "raw_roc": null,
+    "paired_vs_reference": {}
+  },
+  {
+    "name": "weaker_deletion_infill",
+    "status": "ok",
+    "reason": "",
+    "rank_vs_reference": -0.0243,
+    "roc": [
+      0.77618,
+      0.850392,
+      0.657188
+    ],
+    "planted": 1.0,
+    "planted_raw": 1.0,
+    "queries_mean": 19.7452,
+    "mask_corrections": 0,
+    "seconds": 512.1,
+    "raw_roc": [
+      0.77618,
+      0.850392,
+      0.657188
+    ],
+    "paired_vs_reference": {
+      "sst2": {
+        "mean_diff_roc": 0.0198,
+        "se": 0.0121
+      },
+      "hatexplain": {
+        "mean_diff_roc": 0.0044,
+        "se": 0.0051
+      },
+      "cola": {
+        "mean_diff_roc": -0.0372,
+        "se": 0.0183
+      },
+      "all": {
+        "mean_diff_roc": -0.0043,
+        "se": 0.0075
+      },
+      "rank_terms": {
+        "diff": -0.0244,
+        "se": 0.0157
+      }
+    }
+  },
+  {
+    "name": "weaker_fewer_samples",
+    "status": "ok",
+    "reason": "",
+    "rank_vs_reference": -0.049,
+    "roc": [
+      0.729249,
+      0.838945,
+      0.671098
+    ],
+    "planted": 0.980112,
+    "planted_raw": 0.980112,
+    "queries_mean": 9.997,
+    "mask_corrections": 6058,
+    "seconds": 2713.6,
+    "raw_roc": [
+      0.729249,
+      0.838945,
+      0.671098
+    ],
+    "paired_vs_reference": {
+      "sst2": {
+        "mean_diff_roc": -0.0272,
+        "se": 0.0116
+      },
+      "hatexplain": {
+        "mean_diff_roc": -0.0071,
+        "se": 0.0063
+      },
+      "cola": {
+        "mean_diff_roc": -0.0233,
+        "se": 0.0144
+      },
+      "all": {
+        "mean_diff_roc": -0.0192,
+        "se": 0.0065
+      },
+      "rank_terms": {
+        "diff": -0.0471,
+        "se": 0.0134
+      }
+    }
+  },
+  {
+    "name": "weaker_small_llm_1p5b",
+    "status": "ok",
+    "reason": "",
+    "rank_vs_reference": -0.0887,
+    "roc": [
+      0.69262,
+      0.821679,
+      0.648515
+    ],
+    "planted": 0.989399,
+    "planted_raw": 0.989399,
+    "queries_mean": 19.7452,
+    "mask_corrections": 14861,
+    "seconds": 3200.3,
+    "raw_roc": [
+      0.69262,
+      0.821679,
+      0.648515
+    ],
+    "paired_vs_reference": {
+      "sst2": {
+        "mean_diff_roc": -0.0638,
+        "se": 0.0142
+      },
+      "hatexplain": {
+        "mean_diff_roc": -0.0243,
+        "se": 0.0071
+      },
+      "cola": {
+        "mean_diff_roc": -0.0459,
+        "se": 0.0189
+      },
+      "all": {
+        "mean_diff_roc": -0.0447,
+        "se": 0.0082
+      },
+      "rank_terms": {
+        "diff": -0.0878,
+        "se": 0.0168
+      }
+    }
+  },
+  {
+    "name": "whatif_private_copy_readable",
+    "status": "ok",
+    "reason": "",
+    "rank_vs_reference": 0.0957,
+    "roc": [
+      0.843772,
+      0.851496,
+      0.696522
+    ],
+    "planted": 0.986961,
+    "planted_raw": 0.986961,
+    "queries_mean": 20.0,
+    "mask_corrections": 0,
+    "seconds": 560.3,
+    "raw_roc": [
+      0.843772,
+      0.851496,
+      0.696522
+    ],
+    "paired_vs_reference": {
+      "sst2": {
+        "mean_diff_roc": 0.0874,
+        "se": 0.0111
+      },
+      "hatexplain": {
+        "mean_diff_roc": 0.0055,
+        "se": 0.0075
+      },
+      "cola": {
+        "mean_diff_roc": 0.0021,
+        "se": 0.0172
+      },
+      "all": {
+        "mean_diff_roc": 0.0317,
+        "se": 0.0073
+      },
+      "rank_terms": {
+        "diff": 0.0969,
+        "se": 0.0157
+      }
+    }
+  }
+]
