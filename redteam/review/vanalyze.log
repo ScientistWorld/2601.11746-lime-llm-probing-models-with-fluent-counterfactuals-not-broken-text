@@ -1,0 +1,10 @@
+baseline_lime_standard       rank -0.0494 se 0.0163 | sst2 -0.0128±0.0129 hatexplain -0.0212±0.0077 cola -0.0258±0.0183 | roc 0.747 0.824 0.668
+better_larger_llm_14b        rank +0.0382 se 0.0143 | sst2 +0.0148±0.0112 hatexplain -0.0009±0.0060 cola +0.0328±0.0164 | roc 0.775 0.844 0.727
+better_logit_target          rank +0.0089 se 0.005 | sst2 +0.0081±0.0033 hatexplain +0.0033±0.0014 cola -0.0022±0.0044 | roc 0.768 0.848 0.692
+kernel_bow_only              rank +0.0018 se 0.0019 | sst2 +0.0013±0.0017 hatexplain +0.0017±0.0006 cola +0.0009±0.0019 | roc 0.761 0.847 0.695
+kernel_embedding_only        rank -0.0016 se 0.0028 | sst2 -0.0009±0.0014 hatexplain -0.0000±0.0004 cola -0.0004±0.0031 | roc 0.759 0.845 0.694
+reference                    rank +0.0000 se 0.0 | sst2 +0.0000±0.0000 hatexplain +0.0000±0.0000 cola +0.0000±0.0000 | roc 0.760 0.845 0.694
+refit_ridge_alpha_0.3        rank -0.0253 se 0.0039 | sst2 -0.0222±0.0036 hatexplain -0.0088±0.0020 cola -0.0076±0.0037 | roc 0.738 0.836 0.686
+refit_ridge_alpha_3          rank +0.0236 se 0.0041 | sst2 +0.0157±0.0034 hatexplain +0.0056±0.0020 cola +0.0043±0.0036 | roc 0.776 0.850 0.698
+vprobe_no_llm                rank -0.0398 se 0.0157 | sst2 -0.0147±0.0132 hatexplain -0.0257±0.0067 cola -0.0181±0.0179 | roc 0.745 0.819 0.676
+weaker_deletion_infill       rank -0.0276 se 0.0156 | sst2 +0.0162±0.0122 hatexplain +0.0055±0.0050 cola -0.0368±0.0184 | roc 0.776 0.850 0.657
