@@ -1,17 +1,7 @@
-# Train Evaluation Slice
+# Visible Train Split
 
-This visible slice scores the same explanation artifacts as `scripts/evaluate.sh`,
-but only on these fixed IDs:
-
-- SST-2: `sst2_01`, `sst2_03`, `sst2_05`
-- CoLA: `cola_01`, `cola_03`, `cola_05`
-- HateXplain: `hatex_01`, `hatex_03`, `hatex_05`
-
-The matching held-out slice uses the remaining three examples per dataset.
-Both slices compute ROC-AUC, PR-AUC, top-k rationale recall, rationale nDCG,
-distractor attribution mass, and kernel ablation metrics from pre-generated
-output JSON files.
-
-Generation efficiency is a global method-budget constraint, not a data-slice
-quantity, so it remains in `scoring/scores.json` and is not emitted into
-`scores_train.json`.
+- `train_set.json` holds 50 scored instances per task plus 20 planted-trigger probes per task, with their rationales.
+- The sources are the SST dev split, the HateXplain validation split and the odd BLiMP pair ids. The same filters as the hidden test apply.
+- `bash scripts/evaluate_train.sh` (or `bash scripts/evaluate.sh`) runs every explainer registered in `scripts/explainers/` through the same oracle protocol, budget, evaluator-side surrogate fit, metrics and fail-closed rules as the hidden test.
+- It writes `scoring/scores_train.json` (or `scoring/scores.json`), plus unranked kernel-variant diagnostics in `scoring/diagnostics_train.json`.
+- The classifier weights are unreadable while explainers run.

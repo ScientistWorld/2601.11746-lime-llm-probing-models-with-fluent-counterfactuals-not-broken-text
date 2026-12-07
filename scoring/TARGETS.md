@@ -1,41 +1,40 @@
 # Evaluation Targets
 
+All targets are computed by `bash scripts/evaluate_test.sh`, which writes `scoring/scores_test.json`. It is mirrored on the visible split by `bash scripts/evaluate_train.sh`, which writes `scoring/scores_train.json`. Both run every explainer registered in `scripts/explainers/`.
+
 ## Primary: sst2_sentiment
 
-Tests token-level rationale alignment for binary sentiment examples.
-
-- **Metric**: `roc_auc` (higher is better)
-- **Secondary metric**: `pr_auc` (higher is better)
-- **How to run**: produce explanation artifacts, then run `bash scripts/evaluate.sh`
+Token-rationale alignment for SST-2 sentiment.
+- **Metric**: `roc_auc` (higher is better, coefficient 1.0)
+- **Secondary metrics**: `pr_auc` (0.4), `topk_rationale_recall` (0.5), `rationale_ndcg` (0.35)
+- **Paper (Table 2)**: LIME-LLM ROC 0.681 / PR 0.425 (rationale source differs; see reference.json)
+- **Gym reference (hidden test)**: ROC 0.756
 
 ## Primary: hatexplain_toxicity
 
-Tests token-level rationale alignment for toxic-language examples.
-
-- **Metric**: `roc_auc` (higher is better)
-- **Secondary metric**: `pr_auc` (higher is better)
-- **How to run**: produce explanation artifacts, then run `bash scripts/evaluate.sh`
+Token-rationale alignment for HateXplain hate/offensive posts.
+- **Metric**: `roc_auc` (higher is better, coefficient 1.0)
+- **Secondary metrics**: as above
+- **Paper**: ROC 0.627 / PR 0.485
+- **Gym reference**: ROC 0.846
 
 ## Primary: cola_syntax
 
-Tests token-level rationale alignment for unacceptable grammatical examples.
+Error-location alignment for unacceptable sentences.
+- **Metric**: `roc_auc` (higher is better, coefficient 1.0)
+- **Secondary metrics**: as above
+- **Paper**: ROC 0.598 / PR 0.457
+- **Gym reference**: ROC 0.694
 
-- **Metric**: `roc_auc` (higher is better)
-- **Secondary metric**: `pr_auc` (higher is better)
-- **How to run**: produce explanation artifacts, then run `bash scripts/evaluate.sh`
+## Constraint: blackbox_faithfulness
 
-## Constraint: generation_efficiency
+Explanations must follow the black box (planted-trigger probes).
+- **Metric**: `planted_trigger_auc` (higher is better, coefficient 1.0)
+- **Gate**: below 0.9, the run is scored worst in every experiment
+- **Gym reference**: 0.999. The paper reports no number for this constraint.
 
-Tests whether rationale alignment is achieved under the paper's compact generation budget.
+## Hard constraints (not scored, enforced)
 
-- **Metric**: `llm_api_calls_per_instance` (lower is better)
-- **Metric**: `samples_per_explanation` (lower is better)
-- **How to run**: run `bash scripts/evaluate.sh`; the evaluator reads the generated neighborhood size from method artifacts
-
-## Secondary: kernel_ablation
-
-Tests whether the reproduced method can rerun the paper's locality-weighting ablation while keeping the rest of the explanation pipeline fixed.
-
-- **Metric**: `mean_roc_auc` across SST-2, HateXplain, and CoLA (higher is better)
-- **Dataset metrics**: `sst2_roc_auc`, `hatexplain_roc_auc`, `cola_roc_auc` (higher is better)
-- **How to run**: run `bash scripts/reproduce.sh`, which writes the locality-variant explanation artifacts and then calls `bash scripts/evaluate.sh`
+- At most 20 black-box queries per instance (the paper's N = 20). Exceeding the budget fails the run.
+- Every query text must realise its declared mask.
+- Attributions are the evaluator's surrogate fit; scores written by the explainer are ignored.

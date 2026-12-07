@@ -185,7 +185,7 @@
       "results": {
         "lime_llm": {
           "type": "proposed",
-          "planted_trigger_auc": 0.99647
+          "planted_trigger_auc": 0.998719
         },
         "lime_standard": {
           "type": "baseline"

@@ -1,21 +1,19 @@
 # Experiment Overview
 
-## sst2_sentiment
+All four experiments are computed from the same run of an explainer on the hidden test. That is 400 scored instances per task plus 150 probe instances, with at most 20 black-box queries per instance. The attributions are fitted by the evaluator from the explainer's queried neighbourhood.
 
-Tests whether the reproduced explanation system can identify the words that humans judge important for a sentiment classification decision. This is the semantic polarity setting from the paper's main benchmark.
+## sst2_sentiment (weight 0.3)
 
-## hatexplain_toxicity
+Do the explanations of a sentiment classifier point at the words that carry the sentence's sentiment for human annotators? The rationale is the words whose own crowd-sourced sentiment label (Stanford Sentiment Treebank) matches the sentence polarity. Positive and negative sentences are both included.
 
-Tests whether the reproduced explanation system can identify token-level evidence for moderation-related classifications. This setting checks whether explanations remain useful when important evidence is socially sensitive and context dependent.
+## hatexplain_toxicity (weight 0.3)
 
-## cola_syntax
+Do the explanations of a moderation classifier point at the tokens human annotators marked as the reason a post is hate speech or offensive? The rationale is the tokens marked by at least half of the annotators. Normal posts are excluded, as in the paper.
 
-Tests whether the reproduced explanation system can identify local grammatical evidence behind an acceptability judgment. This setting stresses short syntactic cues rather than sentiment or toxicity words.
+## cola_syntax (weight 0.3)
 
-## generation_efficiency
+Do the explanations of an acceptability classifier locate the grammatical error in unacceptable sentences? The sentences are BLiMP minimal pairs across 67 paradigms, standing in for CoLA. The rationale is the tokens that differ from the acceptable twin.
 
-Tests whether the explanation system operates within a compact generation/query budget. This prevents improvements that come only from spending far more generated samples or LLM calls per explained instance.
+## blackbox_faithfulness (weight 0.1, constraint)
 
-## kernel_ablation
-
-Tests whether changing only how nearby explanation examples are weighted affects rationale alignment. This experiment helps future agents see whether gains come from better local evidence scoring rather than from changing the task, labels, or classifier.
+Do the explanations follow the black box, or prior expectations about which words matter? On probe instances the classifier's answers are mixed with a dominant planted trigger word that is not a rationale word. The metric is how far above the other tokens the trigger is ranked. A run whose mean is below 0.9 is scored as failed in every experiment. A method cannot improve the rationale metrics by trading this away.

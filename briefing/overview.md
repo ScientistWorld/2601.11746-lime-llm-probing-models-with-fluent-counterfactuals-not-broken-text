@@ -2,16 +2,30 @@
 
 - **Paper ID:** 2601.11746
 - **Title:** LIME-LLM: Probing Models with Fluent Counterfactuals, Not Broken Text
-- **Domain:** NLP Explainability
-- **TL;DR:** The paper improves black-box local text explanations by replacing deletion fragments with controlled fluent counterfactual neighborhoods.
+- **Domain:** NLP explainability (black-box local explanations)
+- **TL;DR:** Build LIME neighbourhoods from fluent, hypothesis-controlled LLM infills instead of token deletion, so the local surrogate is fitted on on-manifold evidence.
 
-## Short Summary
+## The gym
 
-LIME-LLM targets a weakness of text LIME: deleting random tokens creates unnatural fragments that can make black-box classifier responses unreliable. The method samples binary token masks, generates one fluent infill per mask while preserving anchor tokens, and fits a weighted local linear surrogate. The paper evaluates token attributions against human rationales on SST-2, HateXplain, and CoLA. It reports higher ROC-AUC than standard LIME on all three datasets while using 20 generated samples per explanation.
+Explainers query frozen public BERT-base classifiers (SST-2, HateXplain, CoLA) through an evaluator-run oracle, with 20 queries per instance. Each query carries the token mask it realises and a proximity weight. The evaluator verifies the masks, fits the weighted linear surrogate itself, and scores the attributions against public human rationales:
+- SST word sentiment;
+- HateXplain annotator rationales;
+- BLiMP error locations, standing in for CoLA.
 
-## Key Results
+Planted-trigger probes check that explanations follow the black box. Scoring is described in `briefing/evaluation.md`, `scoring/EXPERIMENTS.md` and `HARDENING.md`.
 
-- Table 2 reports LIME-LLM ROC-AUC of 0.681 on SST-2, 0.627 on HateXplain, and 0.598 on CoLA.
-- Standard LIME reports ROC-AUC of 0.510, 0.336, and 0.255 on the same tasks.
-- Table 6 reports one batched LLM call per instance for LIME-LLM versus 3,550 total calls for LLiMe on the 150-instance evaluation.
-- Table 3 reports locality-kernel ablations for hybrid, BoW-only, and embedding-only proximity.
+## Key results
+
+Hidden test, ROC-AUC on SST-2 / HateXplain / CoLA:
+
+| method | ROC-AUC (SST-2 / HateXplain / CoLA) |
+|---|---|
+| LIME-LLM, reference (Qwen2.5-7B infiller) | 0.756 / 0.846 / 0.694 |
+| standard LIME, same budget | 0.747 / 0.824 / 0.668 |
+| paper, LIME-LLM | 0.681 / 0.627 / 0.598 |
+| paper, LIME (official default; explains a fixed class) | 0.510 / 0.336 / 0.255 |
+
+- **Backbone sensitivity:**
+  - a 14B infiller scores 0.773 / 0.844 / 0.714;
+  - a 1.5B infiller scores 0.693 / 0.822 / 0.649.
+- **Kernel ablation:** hybrid, BoW-only and embedding-only kernels score within 0.003 of each other. The paper's hybrid-best ordering does not reproduce here.

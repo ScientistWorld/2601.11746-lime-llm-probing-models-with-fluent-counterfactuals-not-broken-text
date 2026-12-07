@@ -53,3 +53,16 @@
 
 ## Stop Justification
 - Completed at milestone `core_claim_plus`.
+
+### [2026-12-07] - core_claim_plus (hardening, iteration 11)
+- Rebuilt the gym on real data with frozen public BERT black boxes behind a 20-query oracle. The evaluator now runs the explainer, verifies its masks and fits the surrogate itself; planted-trigger probes check that explanations follow the black box. The hidden test has 400 scored instances per task.
+- Hidden test, ROC-AUC SST-2 / HateXplain / CoLA:
+
+  | run | ROC-AUC | rank vs reference |
+  |---|---|---|
+  | LIME-LLM (Qwen2.5-7B) | 0.756 / 0.846 / 0.694 | – |
+  | budget-matched standard LIME | 0.747 / 0.824 / 0.668 | −0.046 ± 0.016 |
+  | 14B backbone | – | +0.035 ± 0.014 |
+  | 1.5B backbone | – | −0.088 ± 0.017 |
+
+- The kernel-ablation ordering is not reproduced. See `HARDENING.md`.

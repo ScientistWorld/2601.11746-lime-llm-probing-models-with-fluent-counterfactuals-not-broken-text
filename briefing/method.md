@@ -1,17 +1,33 @@
-# Paper's Method
+# Paper's Method (reference implementation: `method/lime_llm.py`)
 
 ## Key Contribution
 
-LIME-LLM replaces deletion-noise neighborhoods in text LIME with controlled fluent perturbations generated from fixed binary token masks.
+LIME-LLM replaces the deletion perturbations of text LIME with controlled, fluent perturbations written by an LLM. It keeps a strict one-to-one link between a binary token hypothesis and the text that realises it.
 
-## Approach
+## Approach (per instance, N = 20 samples)
 
-For each instance, the method samples unique binary masks over tokens. For every mask it generates exactly one text sample: tokens with mask value 1 are preserved verbatim as anchors, and tokens with mask value 0 are infilled. Half of the samples use label-preserving neutral infill and half use boundary infill intended to move the black-box classifier toward a counterfactual class.
+1. **Single Mask – Single Sample.** Sample N unique binary masks over the word tokens; punctuation and placeholders stay fixed. For each mask the LLM writes exactly one text:
+   - tokens with mask 1 are copied verbatim (anchors);
+   - masked slots are infilled. Empty or copied fills are re-prompted up to twice.
+2. **Neutral / boundary infill.**
+   - Half the samples use neutral infill, which keeps the predicted label.
+   - Half use boundary infill, which pushes toward a counterfactual label and forbids the removed words and their synonyms.
+   - Boundary masks preferentially mask tokens with a high prior importance ("intelligent masking"). The prior is the LLM's guess of the label-bearing words.
+3. **Hybrid proximity kernel.** Each sample's weight is 0.5 × (bag-of-words cosine + sentence-embedding cosine) to the original. The embedder is all-mpnet-base-v2.
+4. **Surrogate (Eq. 4).** Weighted ridge regression of the black-box probability for the predicted class on the masks. In this gym the evaluator performs this step from the method's masks, weights and the oracle's answers.
 
-The black-box classifier is queried on the generated neighborhood. A weighted linear surrogate is then fit over the binary masks to approximate the classifier's local probability surface. Sample weights use a hybrid proximity kernel: the average of lexical overlap and semantic similarity. The surrogate coefficients become token attributions.
+Reference settings:
+- Qwen2.5-7B-Instruct infiller, greedy decoding (the paper uses Claude Sonnet 4.5);
+- all-mpnet-base-v2 kernel;
+- ridge alpha 1 on probabilities;
+- seeds fixed per instance by the evaluator.
+
+The method also sends BoW-only and embedding-only weights as unranked kernel variants.
 
 ## Main Claims
 
-The primary claim is that controlled fluent neighborhoods produce token attributions that align better with human rationales than deletion-based LIME across sentiment, toxicity, and syntax tasks.
-
-Secondary claims are that the single-mask/single-sample protocol outperforms unconstrained LLM paraphrasing, the method remains black-box, and good performance is achieved with a small generation budget of 20 samples per explanation and one batched LLM call per instance.
+- **Primary:** at the same 20-sample budget, LIME-LLM's attributions align better with human rationales than standard (deletion) LIME on sentiment, toxicity and syntax (Table 2).
+- **Secondary:**
+  - the gains are not specific to one LLM backbone (Table 3);
+  - the hybrid kernel is the best weighting (Table 3);
+  - one batched LLM call and 20 samples per instance suffice (Table 6).
